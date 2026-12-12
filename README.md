@@ -4,8 +4,8 @@
 
 **Local visual reports for SonarQube projects — in the style of SonarQube's "Overview" — with PDF export.**
 
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-43853d?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)](./package.json)
+[![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-blue?style=flat-square)](#quick-start)
 [![Proxy](https://img.shields.io/badge/proxy-read--only-blue?style=flat-square)](#security)
 [![Export](https://img.shields.io/badge/export-PDF-critical?style=flat-square)](#pdf-export)
 [![License](https://img.shields.io/badge/license-see%20LICENSE-lightgrey?style=flat-square)](#license)
@@ -26,7 +26,6 @@
 - [Quick start](#quick-start)
 - [Usage](#usage)
 - [PDF export](#pdf-export)
-- [Direct links](#direct-links)
 - [Known limitations](#known-limitations)
 - [Security](#security)
 - [Project structure](#project-structure)
@@ -35,28 +34,38 @@
 
 ## About
 
-Sonar Easy Report is a small local web app that connects to any SonarQube server and generates clean, self-contained reports of your projects. No plugins, no cloud, no external accounts: everything runs on your machine. A dependency-free Node.js server acts as a read-only proxy, and the browser renders the reports.
+Sonar Easy Report is a small desktop app (Windows, macOS and Linux) that connects to any SonarQube server and generates clean, self-contained reports of your projects. No plugins, no cloud, no external accounts: everything runs on your machine. A built-in Rust proxy does all the SonarQube talking — no local server, no browser needed.
 
 ## Features
 
-- **Zero dependencies** — just Node.js ≥ 18; there is nothing to install.
+- **Desktop app** — installers for Windows, macOS and Linux; no Node.js, no browser, nothing to configure.
 - **Read-only by design** — the local proxy only forwards `GET` requests to a whitelist of SonarQube API endpoints; it cannot modify anything.
 - **Project overview** — quality gate, ratings, coverage, duplications and hotspots for every project your token can access, with KPIs, search, filters and column sorting.
 - **SonarQube-style reports** — quality gate status, *New Code* / *Overall Code* tabs, severity bars, gate conditions, activity chart and analysis history.
 - **Historical analyses** — open the report of any past analysis (#1 is the first one) with First / Previous / Next / Current navigation.
 - **PDF export** — a single report, several projects (one per page) or the full summary table.
+- **Built-in logs console** — the *Logs* button (bottom right) shows what the app is doing, so any problem can be diagnosed.
 
 ## Quick start
+
+Download the installer for your platform from [Releases](https://github.com/hitokiri/sonar-easy-report/releases):
+
+| Platform | File |
+|---|---|
+| Windows (x64) | `sonar-report-win-x64-setup.exe` |
+| macOS (Apple Silicon) | `sonar-report-macos-arm64.dmg` |
+| Linux (x86_64) | `sonar-report-linux-x86_64.AppImage` |
+
+Optional: copy `.env.example` to `.env` (next to the executable) to preset the SonarQube URL and a default token.
+
+### Run from source (developers)
 
 ```bash
 git clone https://github.com/hitokiri/sonar-easy-report.git
 cd sonar-easy-report
-npm start        # no install step: zero dependencies
+npm install
+npm run tauri:dev   # needs the Rust toolchain (and WebView deps on Linux)
 ```
-
-Then open **http://localhost:4000**.
-
-Optional: copy `.env.example` to `.env` to preset the SonarQube URL, a default token or the port.
 
 ## Usage
 
@@ -73,12 +82,7 @@ Optional: copy `.env.example` to `.env` to preset the SonarQube URL, a default t
 | **PDF of selected** | Tick several projects and generate a single PDF (one project per page). |
 | **Summary PDF** | Table with every project matching the current filters. |
 
-The browser print dialog opens: choose **"Save as PDF"**. The PDF includes both views (new code and overall code). When exporting a historical analysis, the file name includes its number, version and date.
-
-## Direct links
-
-- `http://localhost:4000/#/project/<key>[,<key2>]`
-- `http://localhost:4000/#/project/<key>/analysis/<analysisId>`
+The print dialog opens: choose **"Save as PDF"**. The PDF includes both views (new code and overall code). When exporting a historical analysis, the file name includes its number, version and date.
 
 ## Known limitations
 
@@ -86,19 +90,19 @@ SonarQube stores the history of the overall metrics and the quality gate result 
 
 ## Security
 
-- The local server (`server.js`) listens only on `127.0.0.1` and works as a **read-only proxy**: it accepts only `GET` requests to a whitelist of SonarQube read endpoints. It cannot modify anything in SonarQube.
-- The token is kept in `sessionStorage` (or `localStorage` if you tick *Remember on this machine*) and is only sent to the SonarQube server you specified.
+- The app itself is a **read-only proxy**: it only issues `GET` requests to a whitelist of SonarQube read endpoints (the Rust command `sonar_request`). It cannot modify anything in SonarQube.
+- The token is kept in the app's `sessionStorage` (or `localStorage` if you tick *Remember on this machine*) and is only sent to the SonarQube server you specified.
 - The token from `.env` is only used with the URL from `.env`; it is never sent to any other URL typed in the interface.
 
 ## Project structure
 
 ```text
-server.js          Dependency-free Node server (127.0.0.1:PORT)
-                   ├─ serves /public
-                   ├─ /config  → default URL and whether .env carries a token
-                   └─ /sonar/api/* → read-only GET proxy to SonarQube (whitelist)
-public/index.html  Views: connection, project list, report
-public/app.js      Logic: API calls, report, SVG charts, history, PDF
+src-tauri/         Desktop app (Tauri 2, Rust)
+  ├─ src/main.rs   → window, commands and startup
+  ├─ src/sonar.rs  → read-only GET proxy to SonarQube (whitelist) + .env handling
+  └─ src/applog.rs → in-app logs console + app.log file (rotates at 512 KB)
+public/index.html  Views: connection, project list, report, logs drawer
+public/app.js      Logic: API calls (invoke), report, SVG charts, history, PDF
 public/styles.css  Screen styles + print styles (@media print, A4)
 ```
 

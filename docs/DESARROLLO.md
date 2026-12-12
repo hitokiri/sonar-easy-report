@@ -5,12 +5,12 @@ Registro de las etapas del proyecto, decisiones y cómo está construido.
 ## Arquitectura
 
 ```
-server.js          Servidor Node sin dependencias (127.0.0.1:PORT)
-                   ├─ sirve /public
-                   ├─ /config  → URL por defecto y si hay token en .env
-                   └─ /sonar/api/* → proxy GET de solo lectura a SonarQube (lista blanca)
-public/index.html  Vistas: conexión, listado de proyectos, reporte
-public/app.js      Lógica: llamadas a la API, reporte, gráficos SVG, histórico, PDF
+src-tauri/         App de escritorio (Tauri 2, Rust)
+  ├─ src/main.rs   → ventana, comandos y arranque
+  ├─ src/sonar.rs  → proxy GET de solo lectura a SonarQube (lista blanca) + .env
+  └─ src/applog.rs → consola de logs en la app + archivo app.log (rota a 512 KB)
+public/index.html  Vistas: conexión, listado de proyectos, reporte, consola de logs
+public/app.js      Lógica: llamadas a la API (invoke), reporte, gráficos SVG, histórico, PDF
 public/styles.css  Estilos de pantalla + estilos de impresión (@media print, A4)
 ```
 
@@ -53,3 +53,11 @@ public/styles.css  Estilos de pantalla + estilos de impresión (@media print, A4
 - Enlace directo `#/project/<clave>/analysis/<id>`.
 - La pantalla de conexión pide la **URL de SonarQube** además del token. El proxy acepta la URL elegida (solo http/https). El token de `.env` nunca se envía a una URL distinta de la de `.env`.
 - Verificado: el análisis #97 (v88.0.0) muestra Quality Gate *Failed* (confiabilidad C), igual que en SonarQube; el análisis #1 (14 ago 2024) se genera correctamente en PDF.
+
+### Etapa 3 — App de escritorio con Tauri (2026-12-11)
+- Se eliminan el servidor Node (`server.js`) y el empaquetado con `pkg`: la app es ahora un ejecutable de escritorio con Tauri 2 (Windows NSIS, macOS dmg, Linux AppImage), con el mismo patrón de Matematicas Teacher.
+- El proxy de solo lectura vive en Rust (`src-tauri/src/sonar.rs`): la misma lista blanca de endpoints GET, la misma regla del token de `.env` (solo se usa con la URL de `.env`) y los mismos errores `{ message, status }` que espera la interfaz.
+- La interfaz deja de usar `fetch` HTTP: cada llamada es un comando `invoke` (`sonar_request`, `get_config`).
+- Consola de logs dentro de la ventana (botón *Logs*, abajo a la derecha): registros del backend y de la pantalla, con archivo `app.log` que rota a 512 KB (mecanismo portado de Matematicas Teacher).
+- Ventana de app: sin menú de clic derecho ni atajos de DevTools; los errores de la interfaz se registran en la consola.
+- CI: `build.yml` compila con `npx tauri build` en los tres sistemas operativos y publica los instaladores en el release.

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permisos de la ventana principal: operaciones básicas de ventana y escuchar eventos. Los comandos propios (sonar_request, get_config, get_logs, clear_logs, log_from_ui) no necesitan permisos extra; no se da acceso a archivos, diálogos ni enlaces.",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

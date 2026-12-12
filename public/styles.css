@@ -255,3 +255,37 @@ svg.chart .sel-line { stroke: var(--primary); stroke-width: 1.5; stroke-dasharra
   .rating.sm { width: 18px; height: 18px; font-size: 9px; }
   .proj-link { color: var(--text); }
 }
+
+/* ---------- Consola de logs ---------- */
+.log-toggle {
+  position: fixed; right: 16px; bottom: 14px; z-index: 46;
+  font: inherit; font-size: 12px; font-weight: 600;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  background: #23243b; color: #cdd1e4; border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 2px 8px rgba(20,22,40,.25);
+}
+.log-toggle:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+.log-toggle.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.log-toggle.alert { background: var(--err); color: #fff; border-color: var(--err); }
+.log-drawer:not([hidden]) ~ .log-toggle { bottom: 294px; }
+.log-drawer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; height: 280px;
+  display: flex; flex-direction: column;
+  background: #1c1d2e; color: #e8eaf2; border-top: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 -6px 20px rgba(20,22,40,.3);
+}
+.log-head { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 13px; }
+.log-head .btn.link { color: #aeb6ff; }
+.log-head .muted { color: #9aa0b5; }
+.flex-spacer { flex: 1; }
+.log-meta { padding: 5px 14px 0; font-size: 11px; color: #9aa0b5; }
+.log-body {
+  flex: 1; margin: 0; padding: 8px 14px 12px; overflow: auto;
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; font-size: 12px; line-height: 1.55;
+}
+.log-line { color: #d6d9e6; }
+.log-line.muted { color: #9aa0b5; }
+.log-time { color: #8a90a8; }
+.log-src { color: #8fb8de; }
+.log-warn { color: #ffd54f; }
+.log-error { color: #ff8a80; }

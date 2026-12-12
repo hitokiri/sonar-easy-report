@@ -14,85 +14,54 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            target: node26-win-x64
-            dist: dist/sonar-report-win-x64.exe
+            bundle: nsis
           - os: macos-latest
-            target: node26-macos-arm64
-            dist: dist/Sonar-Report-macos-arm64.dmg
+            bundle: dmg
           - os: ubuntu-latest
-            target: node26-linux-x64
-            dist: dist/Sonar-Report-x86_64.AppImage
+            bundle: appimage
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 26
+          node-version: 22
+          cache: npm
 
-      - name: Install pkg
-        run: npm install -g @yao-pkg/pkg
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: Build binary with pkg
-        run: pkg . --targets ${{ matrix.target }} --output dist/sonar-report
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
 
-      - name: Package Windows exe
-        if: matrix.os == 'windows-latest'
-        shell: pwsh
-        run: Move-Item dist/sonar-report.exe dist/sonar-report-win-x64.exe
-
-      - name: Package macOS dmg
-        if: matrix.os == 'macos-latest'
-        run: |
-          APP="dist/Sonar Report.app"
-          mkdir -p "$APP/Contents/MacOS"
-          cp dist/sonar-report "$APP/Contents/MacOS/sonar-report"
-          cat > "$APP/Contents/Info.plist" <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleName</key><string>Sonar Report</string>
-            <key>CFBundleDisplayName</key><string>Sonar Report</string>
-            <key>CFBundleExecutable</key><string>sonar-report</string>
-            <key>CFBundleIdentifier</key><string>com.github.hitokiri.sonar-report</string>
-            <key>CFBundleVersion</key><string>1.0.0</string>
-            <key>CFBundleShortVersionString</key><string>1.0.0</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict>
-          </plist>
-          PLIST
-          mkdir -p dmgroot
-          cp -R "$APP" dmgroot/
-          ln -s /Applications dmgroot/Applications
-          hdiutil create -volname "Sonar Report" -srcfolder dmgroot -ov -format UDZO dist/Sonar-Report-macos-arm64.dmg
-
-      - name: Package AppImage
+      - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-latest'
         run: |
-          mkdir -p AppDir/usr/bin
-          cp dist/sonar-report AppDir/usr/bin/sonar-report
-          cp assets/icon.png AppDir/sonar-report.png
-          cat > AppDir/sonar-report.desktop <<'DESKTOP'
-          [Desktop Entry]
-          Type=Application
-          Name=Sonar Report
-          Comment=Local visual reports for SonarQube projects
-          Exec=sonar-report
-          Icon=sonar-report
-          Categories=Development;
-          DESKTOP
-          printf '#!/bin/sh\nexec "$APPDIR/usr/bin/sonar-report" "$@"\n' > AppDir/AppRun
-          chmod +x AppDir/AppRun
-          wget -q -O appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --appimage-extract-and-run AppDir dist/Sonar-Report-x86_64.AppImage
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Build with Tauri
+        run: npx tauri build --bundles ${{ matrix.bundle }}
+
+      - name: Rename artifact
+        shell: bash
+        run: |
+          mkdir -p out
+          case "${{ matrix.os }}" in
+            windows-latest) mv src-tauri/target/release/bundle/nsis/*.exe       out/sonar-report-win-x64-setup.exe ;;
+            macos-latest)   mv src-tauri/target/release/bundle/dmg/*.dmg        out/sonar-report-macos-arm64.dmg ;;
+            ubuntu-latest)  mv src-tauri/target/release/bundle/appimage/*.AppImage out/sonar-report-linux-x86_64.AppImage ;;
+          esac
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: sonar-report-${{ matrix.os }}
-          path: ${{ matrix.dist }}
+          path: out/
           if-no-files-found: error
 
   release:
@@ -116,9 +85,10 @@ jobs:
 
             | Archivo | Para quién |
             |---|---|
-            | **sonar-report-win-x64.exe** | Windows (x64): ejecútalo directamente, no requiere instalación. SmartScreen puede avisar: *Más información* → *Ejecutar de todas formas*. |
-            | **Sonar-Report-macos-arm64.dmg** | macOS con Apple Silicon (M1–M4). No está firmado por Apple: clic derecho → *Abrir*, o *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*. |
-            | **Sonar-Report-x86_64.AppImage** | Cualquier Linux (x86_64) → `chmod +x *.AppImage && ./Sonar-Report-x86_64.AppImage` |
+            | **sonar-report-win-x64-setup.exe** | Windows (x64): instalador con asistente en español (no pide admin). SmartScreen puede avisar: *Más información* → *Ejecutar de todas formas*. |
+            | **sonar-report-macos-arm64.dmg** | macOS con Apple Silicon (M1–M4). No está firmado por Apple: clic derecho → *Abrir*, o *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*. |
+            | **sonar-report-linux-x86_64.AppImage** | Cualquier Linux (x86_64) → `chmod +x *.AppImage && ./sonar-report-linux-x86_64.AppImage` |
 
-            El binario arranca un servidor local (puerto 4000) y abre el reporte en el navegador.
-            Al abrirlo, indica la URL de tu SonarQube y tu token.
+            La app abre su propia ventana: no necesita servidor local ni navegador.
+            Al abrirla, indica la URL de tu SonarQube y tu token (o déjalos en un `.env` junto al ejecutable).
+            El botón **Logs** (abajo a la derecha) muestra la consola de la aplicación por si algo falla.

@@ -1,20 +1,17 @@
 {
   "name": "sonar-report",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Reporte visual local de proyectos SonarQube con exportación a PDF",
   "private": true,
   "author": "Edgar Martinez <emartinez@cikume.com>",
   "license": "SEE LICENSE IN LICENSE",
-  "main": "server.js",
-  "bin": "server.js",
-  "pkg": {
-    "assets": ["public/**/*"],
-    "outputPath": "dist"
-  },
   "scripts": {
-    "start": "node server.js"
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "icono": "tauri icon assets/icon-1024.png"
   },
-  "engines": {
-    "node": ">=18"
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
   }
 }

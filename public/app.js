@@ -21,21 +21,31 @@ const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
 /* ============================== API ============================== */
+// Todas las peticiones a SonarQube pasan por el backend de la app (comando sonar_request):
+// lista blanca de solo lectura, manejo del token y errores — igual que hacía el servidor
+// local anterior (server.js, ya eliminado).
+const tauriApi = window.__TAURI__ ? window.__TAURI__.core : null;
+
+function invokeTauri(cmd, args) {
+  if (!tauriApi) return Promise.reject(new Error('Esta interfaz debe abrirse dentro de la aplicación Sonar Report.'));
+  return tauriApi.invoke(cmd, args);
+}
+
 async function api(path, params = {}) {
-  const qs = new URLSearchParams(params).toString();
-  const headers = {};
-  if (state.token) headers['X-Sonar-Token'] = state.token;
-  if (state.url) headers['X-Sonar-Url'] = state.url;
-  const res = await fetch(`/sonar${path}${qs ? '?' + qs : ''}`, { headers });
-  let body;
-  try { body = await res.json(); } catch { body = {}; }
-  if (!res.ok) {
-    const msg = body.error || body.errors?.map((e) => e.msg).join(', ') || `HTTP ${res.status}`;
-    const err = new Error(msg);
-    err.status = res.status;
+  const strParams = {};
+  for (const [k, v] of Object.entries(params)) strParams[k] = String(v);
+  try {
+    return await invokeTauri('sonar_request', {
+      path,
+      params: strParams,
+      token: state.token || null,
+      baseUrl: state.url || null,
+    });
+  } catch (e) {
+    const err = new Error(e?.message || 'Error al consultar SonarQube');
+    err.status = e?.status || 0;
     throw err;
   }
-  return body;
 }
 
 async function fetchAllProjects() {
@@ -966,11 +976,82 @@ function bind() {
   });
 }
 
+/* ============================== Consola de logs ============================== */
+// Los registros los produce el backend (applog.rs) y se ven en un panel desplegable;
+// la pantalla también registra sus propios errores para poder diagnosticar problemas.
+const logState = { open: false, entries: [], file: '', header: '', errors: 0 };
+
+async function refreshLogs() {
+  try {
+    const snap = await invokeTauri('get_logs');
+    logState.entries = snap.entries || [];
+    logState.file = snap.file || '';
+    logState.header = snap.header || '';
+    const errors = logState.entries.filter((e) => e.level === 'ERROR').length;
+    if (errors > logState.errors && !logState.open) $('#logToggle').classList.add('alert');
+    logState.errors = errors;
+    if (logState.open) renderLogs();
+  } catch { /* la app aún está arrancando */ }
+}
+
+function renderLogs() {
+  const rows = logState.entries.map((e) => {
+    const cls = e.level === 'ERROR' ? 'log-error' : e.level === 'WARN' ? 'log-warn' : '';
+    return `<div class="log-line ${cls}"><span class="log-time">${esc(e.time)}</span> <span class="log-src">[${esc(e.source)}]</span> ${esc(e.message)}</div>`;
+  });
+  $('#logBody').innerHTML = rows.length ? rows.join('') : '<div class="log-line muted">Aún no hay registros.</div>';
+  $('#logCount').textContent = `${logState.entries.length} registros`;
+  $('#logMeta').textContent = [logState.header, logState.file && `archivo: ${logState.file}`].filter(Boolean).join(' · ');
+  $('#logBody').scrollTop = $('#logBody').scrollHeight;
+}
+
+function setLogsOpen(open) {
+  logState.open = open;
+  $('#logDrawer').hidden = !open;
+  $('#logToggle').classList.toggle('active', open);
+  if (open) {
+    $('#logToggle').classList.remove('alert');
+    renderLogs();
+  }
+}
+
+function logFromUi(level, source, message) {
+  invokeTauri('log_from_ui', { level, source, message }).then(refreshLogs).catch(() => {});
+}
+
+function initLogs() {
+  $('#logToggle').addEventListener('click', () => setLogsOpen(!logState.open));
+  $('#logCloseBtn').addEventListener('click', () => setLogsOpen(false));
+  $('#logClearBtn').addEventListener('click', async () => {
+    try { await invokeTauri('clear_logs'); } catch { /* sin app */ }
+    refreshLogs();
+  });
+  window.addEventListener('error', (e) => {
+    logFromUi('error', 'pantalla', `${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ''}`);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    logFromUi('error', 'pantalla', `Promesa rechazada: ${e.reason?.message || e.reason}`);
+  });
+  // Ventana de app: sin menú de clic derecho ni atajos de herramientas de desarrollo.
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('keydown', (e) => {
+    const k = (e.key || '').toLowerCase();
+    const block = k === 'f12'
+      || (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(k))
+      || (e.ctrlKey && k === 'u')
+      || (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k));
+    if (block) { e.preventDefault(); e.stopPropagation(); }
+  });
+  refreshLogs();
+  setInterval(refreshLogs, 2500);
+}
+
 /* ============================== Inicio ============================== */
 (async function init() {
+  initLogs();
   bind();
   try {
-    state.config = await (await fetch('/config')).json();
+    state.config = await invokeTauri('get_config');
   } catch { /* usa valores por defecto */ }
   $('#serverLabel').textContent = sonarUrl() || '';
   if (state.token || canUseEnvToken()) {

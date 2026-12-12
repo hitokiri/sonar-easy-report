@@ -107,6 +107,20 @@
   <div id="loading" class="loading no-print" hidden><div class="spinner"></div><span id="loadingText">Cargando...</span></div>
   <div id="toast" class="toast no-print" hidden></div>
 
+  <!-- Consola de logs de la aplicación -->
+  <div id="logDrawer" class="log-drawer no-print" hidden>
+    <div class="log-head">
+      <b>Logs de la aplicación</b>
+      <span class="muted small" id="logCount"></span>
+      <span class="flex-spacer"></span>
+      <button class="btn link" id="logClearBtn" title="Vaciar la consola (el archivo app.log se conserva)">Vaciar</button>
+      <button class="btn link" id="logCloseBtn">Cerrar</button>
+    </div>
+    <div class="log-meta" id="logMeta"></div>
+    <pre class="log-body" id="logBody" tabindex="0"></pre>
+  </div>
+  <button id="logToggle" class="log-toggle no-print" title="Mostrar u ocultar los logs de la aplicación">Logs</button>
+
   <script src="app.js"></script>
 </body>
 </html>
