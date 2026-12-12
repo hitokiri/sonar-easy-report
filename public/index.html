@@ -98,6 +98,16 @@
               <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="0" data-i18n="allOpt">All</option>
             </select>
           </label>
+          <div class="print-settings-wrap">
+            <button class="btn" id="printSettingsBtn" data-i18n-title="printSettings" title="Print settings" aria-haspopup="true">⚙</button>
+            <div class="card print-settings" id="printSettingsPanel" hidden>
+              <b data-i18n="printSettings">Print settings</b>
+              <label class="check"><input type="checkbox" id="poptNew" /> <span data-i18n="printOptNew">New code section</span></label>
+              <label class="check"><input type="checkbox" id="poptOverall" /> <span data-i18n="printOptOverall">Overall code section</span></label>
+              <label class="check"><input type="checkbox" id="poptHotspots" /> <span data-i18n="printOptHotspots">Hotspots detail</span></label>
+              <label class="check"><input type="checkbox" id="poptActivity" /> <span data-i18n="printOptActivity">Activity chart</span></label>
+            </div>
+          </div>
           <button class="btn primary" id="pdfReportBtn" data-i18n="pdfReport">Generate PDF</button>
         </div>
       </div>
@@ -121,6 +131,18 @@
     <pre class="log-body" id="logBody" tabindex="0"></pre>
   </div>
   <button id="logToggle" class="log-toggle no-print" data-i18n-title="logToggleTitle" title="Show or hide the application logs">Logs</button>
+
+  <!-- Detalle de Security Hotspots -->
+  <div id="hotspotModal" class="modal-backdrop no-print" hidden>
+    <div class="modal card" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <b id="hotspotModalTitle"></b>
+        <span class="flex-spacer"></span>
+        <button class="btn link" id="hotspotModalClose" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="hotspotModalBody"></div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

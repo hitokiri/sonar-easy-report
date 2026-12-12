@@ -122,6 +122,12 @@ const I18N = {
     ariaHistory: 'History of {l}',
     graphType: 'Chart type', activityTitle: 'Activity',
     showing: 'Showing {s} of {t} analyses', showingSuf: ' (from the selected one backwards)',
+    hsClickHint: 'Click to see the detail', hsDetailSection: 'Security Hotspots detail',
+    hsCount: '{n} hotspots', hsEmpty: 'No security hotspots',
+    thRule: 'Rule', thFile: 'File', thProb: 'Probability', thStatus: 'Status', thMessage: 'Description',
+    hsStatusToReview: 'To review', hsStatusReviewed: 'Reviewed', hsStatusFixed: 'Fixed', hsStatusAcknowledged: 'Acknowledged',
+    printSettings: 'Print settings', printOptNew: 'New code section', printOptOverall: 'Overall code section',
+    printOptHotspots: 'Hotspots detail', printOptActivity: 'Activity chart',
     kProjects: 'Projects', kQgPassed: 'Quality Gate Passed', kQgFailed: 'Quality Gate Failed', kQgNone: 'No analysis',
     kSec: 'Security issues', kRel: 'Reliability issues', kMnt: 'Maintainability issues', kAvgCov: 'Average coverage', kLines: 'Lines of code',
     generated: 'Generated on {d} · {u}',
@@ -224,6 +230,12 @@ const I18N = {
     ariaHistory: 'Historial de {l}',
     graphType: 'Tipo de gráfico', activityTitle: 'Actividad',
     showing: 'Mostrando {s} de {t} análisis', showingSuf: ' (desde el seleccionado hacia atrás)',
+    hsClickHint: 'Click para ver el detalle', hsDetailSection: 'Detalle de puntos de seguridad',
+    hsCount: '{n} puntos de seguridad', hsEmpty: 'Sin puntos de seguridad',
+    thRule: 'Regla', thFile: 'Archivo', thProb: 'Probabilidad', thStatus: 'Estado', thMessage: 'Descripción',
+    hsStatusToReview: 'Por revisar', hsStatusReviewed: 'Revisado', hsStatusFixed: 'Corregido', hsStatusAcknowledged: 'Aceptado',
+    printSettings: 'Configuración de impresión', printOptNew: 'Sección de código nuevo', printOptOverall: 'Sección de código general',
+    printOptHotspots: 'Detalle de hotspots', printOptActivity: 'Gráfico de actividad',
     kProjects: 'Proyectos', kQgPassed: 'Quality Gate Passed', kQgFailed: 'Quality Gate Failed', kQgNone: 'Sin análisis',
     kSec: 'Issues de seguridad', kRel: 'Issues de confiabilidad', kMnt: 'Issues de mantenibilidad', kAvgCov: 'Cobertura promedio', kLines: 'Líneas de código',
     generated: 'Generado el {d} · {u}',
@@ -341,7 +353,7 @@ async function fetchReport(key) {
     api('/api/qualitygates/project_status', { projectKey: key }).catch(() => null),
     fetchAllAnalyses(key).catch(() => []),
     fetchHistory(key).catch(() => ({})),
-    fetchHotspotProbs(key).catch(() => null),
+    fetchHotspots(key).catch(() => null),
   ]);
 
   const m = {};
@@ -511,15 +523,22 @@ function severityBar(sev) {
 
 const PROBABILITIES = ['HIGH', 'MEDIUM', 'LOW'];
 
-async function fetchHotspotProbs(key) {
+// /api/hotspots/search usa el parámetro "project" (verificado en el código de SonarQube).
+async function fetchHotspots(key) {
   const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+  const list = [];
+  const files = {};
   for (let p = 1; ; p++) {
-    const r = await api('/api/hotspots/search', { component: key, ps: 500, p });
-    const list = r.hotspots || [];
-    for (const h of list) if (counts[h.vulnerabilityProbability] != null) counts[h.vulnerabilityProbability]++;
-    if (!list.length || p * 500 >= (r.paging?.total || 0)) break;
+    const r = await api('/api/hotspots/search', { project: key, ps: 500, p });
+    const batch = r.hotspots || [];
+    for (const h of batch) {
+      if (counts[h.vulnerabilityProbability] != null) counts[h.vulnerabilityProbability]++;
+      list.push(h);
+    }
+    for (const c of r.components || []) files[c.key] = c.path || c.longName || c.key;
+    if (!batch.length || p * 500 >= (r.paging?.total || 0)) break;
   }
-  return counts;
+  return { counts, list, files };
 }
 
 function probabilityBar(counts) {
@@ -532,8 +551,47 @@ function probabilityBar(counts) {
   return `<div class="sev"><div class="sev-bar">${segs}</div><div class="sev-legend">${legend}</div></div>`;
 }
 
-function metricCell({ title, value, unit = '', sub = '', indicator = '', extra = '' }) {
-  return `<div class="metric">
+/* ============================== Detalle de hotspots ============================== */
+// Qué se incluye en la impresión/PDF; se recuerda entre sesiones.
+const printOpts = { new: true, overall: true, hotspots: false, activity: true };
+try { Object.assign(printOpts, JSON.parse(localStorage.getItem('sonarPrintOpts') || '{}')); } catch { /* valor inválido: se usan los predeterminados */ }
+
+const HS_STATUS_KEYS = { TO_REVIEW: 'hsStatusToReview', REVIEWED: 'hsStatusReviewed', FIXED: 'hsStatusFixed', ACKNOWLEDGED: 'hsStatusAcknowledged' };
+const hotspotLine = (h) => h.line ?? h.textRange?.startLine ?? null;
+
+function hotspotTable(hs) {
+  const rank = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+  const rows = [...hs.list].sort((a, b) =>
+    (rank[a.vulnerabilityProbability] ?? 9) - (rank[b.vulnerabilityProbability] ?? 9)
+    || String(hs.files[a.component] || a.component || '').localeCompare(String(hs.files[b.component] || b.component || '')));
+  if (!rows.length) return `<p class="muted">${t('hsEmpty')}</p>`;
+  return `<div class="table-wrap"><table class="hs-table">
+    <thead><tr><th>${t('thRule')}</th><th>${t('thFile')}</th><th>${t('thProb')}</th><th>${t('thStatus')}</th><th>${t('thMessage')}</th></tr></thead>
+    <tbody>${rows.map((h) => {
+      const prob = h.vulnerabilityProbability || '';
+      const file = hs.files[h.component] || h.component || '—';
+      const line = hotspotLine(h);
+      return `<tr>
+      <td class="nowrap">${esc(h.ruleKey || h.rule?.key || '—')}</td>
+      <td class="hs-file">${esc(file)}${line != null ? `:<b>${line}</b>` : ''}</td>
+      <td>${prob ? `<span class="prob-badge prob-${esc(prob)}">${prob[0] + prob.slice(1).toLowerCase()}</span>` : '—'}</td>
+      <td class="nowrap">${esc(HS_STATUS_KEYS[h.status] ? t(HS_STATUS_KEYS[h.status]) : h.status || '—')}</td>
+      <td class="hs-msg" title="${esc(h.message || '')}">${esc(h.message || '')}</td>
+    </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+function openHotspotModal(hs) {
+  $('#hotspotModalTitle').textContent = `${t('hotspotsTitle')} — ${t('hsCount', { n: hs.list.length })}`;
+  $('#hotspotModalBody').innerHTML = hotspotTable(hs);
+  $('#hotspotModal').hidden = false;
+}
+
+function closeHotspotModal() { $('#hotspotModal').hidden = true; }
+
+function metricCell({ title, value, unit = '', sub = '', indicator = '', extra = '', attrs = '' }) {
+  return `<div class="metric" ${attrs}>
     <div class="metric-head">
       <div>
         <div class="metric-title">${title}</div>
@@ -882,7 +940,7 @@ function buildReport(data, snap, view) {
       ${metricCell({ title: t('duplicationsLabel'), value: pct(m.duplicated_lines_density), indicator: duplicationRing(m.duplicated_lines_density), sub: m.lines != null ? t('linesOf', { n: compact(m.lines) }) : '' })}
     </div>
     <div class="grid g3 border-top">
-      ${metricCell({ title: t('hotspotsTitle'), value: full(num(m.security_hotspots)), indicator: ratingBadge(rating(m.security_review_rating)), extra: probabilityBar(data.hotspots) })}
+      ${metricCell({ title: t('hotspotsTitle'), value: full(num(m.security_hotspots)), indicator: ratingBadge(rating(m.security_review_rating)), extra: probabilityBar(data.hotspots?.counts), attrs: data.hotspots?.list?.length ? 'data-hs="1" title="' + esc(t('hsClickHint')) + '"' : '', sub: data.hotspots?.list?.length ? `<span class="hs-link">${t('hsClickHint')}</span>` : '' })}
       ${metricCell({ title: t('linesOfCode'), value: `<span title="${full(m.ncloc)}">${compact(m.ncloc)}</span>`, sub: m.lines != null ? t('linesTotalSub', { n: full(m.lines) }) : '' })}
       ${metricCell({ title: t('totalIssues'), value: `<span title="${full(m.violations)}">${compact(m.violations)}</span>` })}
     </div>`;
@@ -915,18 +973,20 @@ function buildReport(data, snap, view) {
       <button class="tab ${view.tab !== 'overall' ? 'active' : ''}" data-tab="new">${t('tabNew')}</button>
       <button class="tab ${view.tab === 'overall' ? 'active' : ''}" data-tab="overall">${t('tabOverall')}</button>
     </div>
-    <div class="card panel" data-panel="new" ${view.tab === 'overall' ? 'hidden' : ''}>
+    ${printOpts.new ? `<div class="card panel" data-panel="new" ${view.tab === 'overall' ? 'hidden' : ''}>
       <h2 class="print-only panel-title">${t('tabNew')}</h2>
       ${newCode}
-    </div>
-    <div class="card panel" data-panel="overall" ${view.tab === 'overall' ? '' : 'hidden'}>
+    </div>` : ''}
+    ${printOpts.overall ? `<div class="card panel" data-panel="overall" ${view.tab === 'overall' ? '' : 'hidden'}>
       <h2 class="print-only panel-title">${t('tabOverall')}</h2>
       ${overall}
-    </div>
+    </div>` : ''}
+    ${printOpts.hotspots && data.hotspots?.list?.length ? `<h2 class="section-title">${t('hsDetailSection')}</h2>
+    <div class="card section hs-details">${hotspotTable(data.hotspots)}</div>` : ''}
 
     ${qgConditionsTable(snap.qg)}
 
-    <h2 class="section-title">${t('activityTitle')}</h2>
+    ${printOpts.activity ? `<h2 class="section-title">${t('activityTitle')}</h2>
     <div class="card section activity">
       <div class="graph-head no-print">
         <label class="inline"><b>${t('graphType')}</b>
@@ -936,7 +996,7 @@ function buildReport(data, snap, view) {
       <div class="graph">${activityChart(data.history, view.graphType, leakDate, snap.isLatest ? null : snap.date)}</div>
       <div class="analyses">${activityList(data, snap, view.activityCount)}</div>
       ${total ? `<p class="muted small center">${t('showing', { s: shown, t: total })}${snap.isLatest ? '' : t('showingSuf')}</p>` : ''}
-    </div>
+    </div>` : ''}
   </article>`;
 }
 
@@ -981,6 +1041,10 @@ function wireReport(wrap) {
   $$('.view-analysis', wrap).forEach((b) => b.addEventListener('click', () => {
     goTo(b.dataset.analysis);
     wrap.scrollIntoView({ behavior: 'smooth' });
+  }));
+  $$('.metric[data-hs]', wrap).forEach((el) => el.addEventListener('click', () => {
+    const hs = wrap._report.data.hotspots;
+    if (hs?.list?.length) openHotspotModal(hs);
   }));
 }
 
@@ -1242,6 +1306,34 @@ function bind() {
       renderReport(wrap);
     });
   });
+
+  // Configuración de impresión/PDF
+  const syncPrintOpts = () => {
+    $('#poptNew').checked = printOpts.new;
+    $('#poptOverall').checked = printOpts.overall;
+    $('#poptHotspots').checked = printOpts.hotspots;
+    $('#poptActivity').checked = printOpts.activity;
+  };
+  syncPrintOpts();
+  $('#printSettingsBtn').addEventListener('click', () => {
+    syncPrintOpts();
+    $('#printSettingsPanel').hidden = !$('#printSettingsPanel').hidden;
+  });
+  document.addEventListener('click', (e) => {
+    if (!$('#printSettingsPanel').hidden && !e.target.closest('.print-settings-wrap')) $('#printSettingsPanel').hidden = true;
+  });
+  [['#poptNew', 'new'], ['#poptOverall', 'overall'], ['#poptHotspots', 'hotspots'], ['#poptActivity', 'activity']].forEach(([sel, key]) => {
+    $(sel).addEventListener('change', (e) => {
+      printOpts[key] = e.target.checked;
+      localStorage.setItem('sonarPrintOpts', JSON.stringify(printOpts));
+      $$('.report-page').forEach((wrap) => renderReport(wrap));
+    });
+  });
+
+  // Modal de detalle de hotspots
+  $('#hotspotModalClose').addEventListener('click', closeHotspotModal);
+  $('#hotspotModal').addEventListener('click', (e) => { if (e.target.id === 'hotspotModal') closeHotspotModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHotspotModal(); $('#printSettingsPanel').hidden = true; } });
 }
 
 /* ============================== Consola de logs ============================== */
