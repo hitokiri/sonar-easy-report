@@ -126,6 +126,9 @@ const I18N = {
     hsCount: '{n} hotspots', hsEmpty: 'No security hotspots',
     thRule: 'Rule', thFile: 'File', thProb: 'Probability', thStatus: 'Status', thMessage: 'Description',
     hsStatusToReview: 'To review', hsStatusReviewed: 'Reviewed', hsStatusFixed: 'Fixed', hsStatusAcknowledged: 'Acknowledged',
+    clickDetail: 'Click to see the detail',
+    issuesCount: '{n} open issues', issuesLoading: 'Loading issues…', issuesEmpty: 'No open issues',
+    thSev: 'Severity', stOpen: 'Open', stConfirmed: 'Confirmed', stReopened: 'Reopened',
     printSettings: 'Print settings', printOptNew: 'New code section', printOptOverall: 'Overall code section',
     printOptHotspots: 'Hotspots detail', printOptActivity: 'Activity chart',
     kProjects: 'Projects', kQgPassed: 'Quality Gate Passed', kQgFailed: 'Quality Gate Failed', kQgNone: 'No analysis',
@@ -234,6 +237,9 @@ const I18N = {
     hsCount: '{n} puntos de seguridad', hsEmpty: 'Sin puntos de seguridad',
     thRule: 'Regla', thFile: 'Archivo', thProb: 'Probabilidad', thStatus: 'Estado', thMessage: 'Descripción',
     hsStatusToReview: 'Por revisar', hsStatusReviewed: 'Revisado', hsStatusFixed: 'Corregido', hsStatusAcknowledged: 'Aceptado',
+    clickDetail: 'Click para ver el detalle',
+    issuesCount: '{n} issues abiertos', issuesLoading: 'Cargando issues…', issuesEmpty: 'Sin issues abiertos',
+    thSev: 'Severidad', stOpen: 'Abierto', stConfirmed: 'Confirmado', stReopened: 'Reabierto',
     printSettings: 'Configuración de impresión', printOptNew: 'Sección de código nuevo', printOptOverall: 'Sección de código general',
     printOptHotspots: 'Detalle de hotspots', printOptActivity: 'Gráfico de actividad',
     kProjects: 'Proyectos', kQgPassed: 'Quality Gate Passed', kQgFailed: 'Quality Gate Failed', kQgNone: 'Sin análisis',
@@ -541,6 +547,25 @@ async function fetchHotspots(key) {
   return { counts, list, files };
 }
 
+const ISSUE_TYPES = { VULNERABILITY: 'secTitle', BUG: 'relTitle', CODE_SMELL: 'mntTitle' };
+const ISSUE_STATUS_KEYS = { OPEN: 'stOpen', CONFIRMED: 'stConfirmed', REOPENED: 'stReopened' };
+const SEV_RANK = { BLOCKER: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 };
+const issueCache = {};
+
+// /api/issues/search usa componentKeys + types + issueStatuses (verificado en el código de SonarQube).
+async function fetchIssues(key, type) {
+  const list = [];
+  const files = {};
+  for (let p = 1; ; p++) {
+    const r = await api('/api/issues/search', { componentKeys: key, types: type, issueStatuses: 'OPEN,CONFIRMED,REOPENED', ps: 500, p });
+    const batch = r.issues || [];
+    for (const i of batch) list.push(i);
+    for (const c of r.components || []) files[c.key] = c.path || c.longName || c.key;
+    if (!batch.length || p * 500 >= (r.paging?.total || 0)) break;
+  }
+  return { list, files };
+}
+
 function probabilityBar(counts) {
   if (!counts) return '';
   const total = PROBABILITIES.reduce((a, k) => a + (counts[k] || 0), 0);
@@ -589,6 +614,43 @@ function openHotspotModal(hs) {
 }
 
 function closeHotspotModal() { $('#hotspotModal').hidden = true; }
+
+function issueTable(res) {
+  const rows = [...res.list].sort((a, b) =>
+    (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9)
+    || String(res.files[a.component] || a.component || '').localeCompare(String(res.files[b.component] || b.component || '')));
+  if (!rows.length) return `<p class="muted">${t('issuesEmpty')}</p>`;
+  return `<div class="table-wrap"><table class="hs-table">
+    <thead><tr><th>${t('thRule')}</th><th>${t('thFile')}</th><th>${t('thSev')}</th><th>${t('thStatus')}</th><th>${t('thMessage')}</th></tr></thead>
+    <tbody>${rows.map((i) => {
+      const sev = i.severity || '';
+      const file = res.files[i.component] || i.component || '—';
+      const line = i.line ?? i.textRange?.startLine ?? null;
+      return `<tr>
+      <td class="nowrap">${esc(i.rule || '—')}</td>
+      <td class="hs-file">${esc(file)}${line != null ? `:<b>${line}</b>` : ''}</td>
+      <td>${sev ? `<span class="prob-badge prob-sev-${esc(sev)}">${sev[0] + sev.slice(1).toLowerCase()}</span>` : '—'}</td>
+      <td class="nowrap">${esc(ISSUE_STATUS_KEYS[i.status] ? t(ISSUE_STATUS_KEYS[i.status]) : i.status || '—')}</td>
+      <td class="hs-msg" title="${esc(i.message || '')}">${esc(i.message || '')}</td>
+    </tr>`;
+    }).join('')}</tbody>
+  </table></div>`;
+}
+
+async function openIssueModal(key, type) {
+  $('#hotspotModalTitle').textContent = `${t(ISSUE_TYPES[type])} — ${t('issuesLoading')}`;
+  $('#hotspotModalBody').innerHTML = `<p class="muted">${t('issuesLoading')}</p>`;
+  $('#hotspotModal').hidden = false;
+  const ck = `${key}|${type}`;
+  let res = issueCache[ck];
+  if (!res) {
+    res = await fetchIssues(key, type).catch(() => null);
+    if (!res) { $('#hotspotModalBody').innerHTML = `<p class="muted">${esc(t('apiError'))}</p>`; return; }
+    issueCache[ck] = res;
+  }
+  $('#hotspotModalTitle').textContent = `${t(ISSUE_TYPES[type])} — ${t('issuesCount', { n: res.list.length })}`;
+  $('#hotspotModalBody').innerHTML = issueTable(res);
+}
 
 function metricCell({ title, value, unit = '', sub = '', indicator = '', extra = '', attrs = '' }) {
   return `<div class="metric" ${attrs}>
@@ -928,11 +990,17 @@ function buildReport(data, snap, view) {
 
   const newCode = snap.isLatest ? newCodeCurrent(m, snap, leakDate) : newCodeHistorical(data, snap, leakDate);
 
+  const issueCard = (titleKey, count, ratingV, sev, type) => metricCell({
+    title: t(titleKey), value: `<span title="${full(count)}">${compact(count)}</span>`, unit: t('openIssues'),
+    indicator: ratingBadge(ratingV), extra: severityBar(sev),
+    attrs: `data-issues="${type}" title="${esc(t('clickDetail'))}"`,
+    sub: count ? `<span class="hs-link">${t('clickDetail')}</span>` : '',
+  });
   const overall = `
     <div class="grid g3">
-      ${metricCell({ title: t('secTitle'), value: `<span title="${full(secCount)}">${compact(secCount)}</span>`, unit: t('openIssues'), indicator: ratingBadge(secRating), extra: severityBar(secSev) })}
-      ${metricCell({ title: t('relTitle'), value: `<span title="${full(relCount)}">${compact(relCount)}</span>`, unit: t('openIssues'), indicator: ratingBadge(relRating), extra: severityBar(relSev) })}
-      ${metricCell({ title: t('mntTitle'), value: `<span title="${full(mntCount)}">${compact(mntCount)}</span>`, unit: t('openIssues'), indicator: ratingBadge(mntRating), extra: severityBar(mntSev) })}
+      ${issueCard('secTitle', secCount, secRating, secSev, 'VULNERABILITY')}
+      ${issueCard('relTitle', relCount, relRating, relSev, 'BUG')}
+      ${issueCard('mntTitle', mntCount, mntRating, mntSev, 'CODE_SMELL')}
     </div>
     <div class="grid g3 border-top">
       ${metricCell({ title: t('ncAccepted'), value: full(num(m.accepted_issues)), sub: t('ncAcceptedSub'), indicator: '<span class="icon-circle warn">⏰</span>' })}
@@ -1045,6 +1113,9 @@ function wireReport(wrap) {
   $$('.metric[data-hs]', wrap).forEach((el) => el.addEventListener('click', () => {
     const hs = wrap._report.data.hotspots;
     if (hs?.list?.length) openHotspotModal(hs);
+  }));
+  $$('.metric[data-issues]', wrap).forEach((el) => el.addEventListener('click', () => {
+    openIssueModal(wrap._report.data.component.key, el.dataset.issues);
   }));
 }
 
@@ -1307,33 +1378,29 @@ function bind() {
     });
   });
 
-  // Configuración de impresión/PDF
-  const syncPrintOpts = () => {
-    $('#poptNew').checked = printOpts.new;
-    $('#poptOverall').checked = printOpts.overall;
-    $('#poptHotspots').checked = printOpts.hotspots;
-    $('#poptActivity').checked = printOpts.activity;
-  };
+  // Configuración de impresión/PDF (compartida entre la vista de proyectos y la de reporte)
+  const syncPrintOpts = () => $$('.popt').forEach((cb) => { cb.checked = printOpts[cb.dataset.opt]; });
   syncPrintOpts();
-  $('#printSettingsBtn').addEventListener('click', () => {
-    syncPrintOpts();
-    $('#printSettingsPanel').hidden = !$('#printSettingsPanel').hidden;
-  });
+  $$('.print-settings-toggle').forEach((btn) => btn.addEventListener('click', () => {
+    const panel = btn.parentElement.querySelector('.print-settings');
+    const wasHidden = panel.hidden;
+    $$('.print-settings').forEach((p) => { p.hidden = true; });
+    if (wasHidden) { syncPrintOpts(); panel.hidden = false; }
+  }));
   document.addEventListener('click', (e) => {
-    if (!$('#printSettingsPanel').hidden && !e.target.closest('.print-settings-wrap')) $('#printSettingsPanel').hidden = true;
+    if (!e.target.closest('.print-settings-wrap')) $$('.print-settings').forEach((p) => { p.hidden = true; });
   });
-  [['#poptNew', 'new'], ['#poptOverall', 'overall'], ['#poptHotspots', 'hotspots'], ['#poptActivity', 'activity']].forEach(([sel, key]) => {
-    $(sel).addEventListener('change', (e) => {
-      printOpts[key] = e.target.checked;
-      localStorage.setItem('sonarPrintOpts', JSON.stringify(printOpts));
-      $$('.report-page').forEach((wrap) => renderReport(wrap));
-    });
-  });
+  $$('.popt').forEach((cb) => cb.addEventListener('change', () => {
+    printOpts[cb.dataset.opt] = cb.checked;
+    localStorage.setItem('sonarPrintOpts', JSON.stringify(printOpts));
+    syncPrintOpts();
+    $$('.report-page').forEach((wrap) => renderReport(wrap));
+  }));
 
   // Modal de detalle de hotspots
   $('#hotspotModalClose').addEventListener('click', closeHotspotModal);
   $('#hotspotModal').addEventListener('click', (e) => { if (e.target.id === 'hotspotModal') closeHotspotModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHotspotModal(); $('#printSettingsPanel').hidden = true; } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeHotspotModal(); $$('.print-settings').forEach((p) => { p.hidden = true; }); } });
 }
 
 /* ============================== Consola de logs ============================== */

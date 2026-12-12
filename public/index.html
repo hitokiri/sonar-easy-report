@@ -49,6 +49,16 @@
         <div class="actions">
           <button class="btn" id="pdfSummaryBtn" data-i18n="pdfSummary">Summary PDF</button>
           <button class="btn primary" id="pdfSelectedBtn" disabled>PDF de seleccionados (0)</button>
+          <div class="print-settings-wrap">
+            <button class="btn print-settings-toggle" data-i18n-title="printSettings" title="Print settings" aria-haspopup="true">⚙</button>
+            <div class="card print-settings" hidden>
+              <b data-i18n="printSettings">Print settings</b>
+              <label class="check"><input type="checkbox" class="popt" data-opt="new" /> <span data-i18n="printOptNew">New code section</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="overall" /> <span data-i18n="printOptOverall">Overall code section</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="hotspots" /> <span data-i18n="printOptHotspots">Hotspots detail</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="activity" /> <span data-i18n="printOptActivity">Activity chart</span></label>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -99,13 +109,13 @@
             </select>
           </label>
           <div class="print-settings-wrap">
-            <button class="btn" id="printSettingsBtn" data-i18n-title="printSettings" title="Print settings" aria-haspopup="true">⚙</button>
-            <div class="card print-settings" id="printSettingsPanel" hidden>
+            <button class="btn print-settings-toggle" data-i18n-title="printSettings" title="Print settings" aria-haspopup="true">⚙</button>
+            <div class="card print-settings" hidden>
               <b data-i18n="printSettings">Print settings</b>
-              <label class="check"><input type="checkbox" id="poptNew" /> <span data-i18n="printOptNew">New code section</span></label>
-              <label class="check"><input type="checkbox" id="poptOverall" /> <span data-i18n="printOptOverall">Overall code section</span></label>
-              <label class="check"><input type="checkbox" id="poptHotspots" /> <span data-i18n="printOptHotspots">Hotspots detail</span></label>
-              <label class="check"><input type="checkbox" id="poptActivity" /> <span data-i18n="printOptActivity">Activity chart</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="new" /> <span data-i18n="printOptNew">New code section</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="overall" /> <span data-i18n="printOptOverall">Overall code section</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="hotspots" /> <span data-i18n="printOptHotspots">Hotspots detail</span></label>
+              <label class="check"><input type="checkbox" class="popt" data-opt="activity" /> <span data-i18n="printOptActivity">Activity chart</span></label>
             </div>
           </div>
           <button class="btn primary" id="pdfReportBtn" data-i18n="pdfReport">Generate PDF</button>

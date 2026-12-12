@@ -298,6 +298,11 @@ svg.chart .sel-line { stroke: var(--primary); stroke-width: 1.5; stroke-dasharra
 .prob-HIGH { color: #d0453c; border-color: #d0453c; background: #fdecea; }
 .prob-MEDIUM { color: #b06f1f; border-color: #e8932e; background: #fdf1dc; }
 .prob-LOW { color: #8a7418; border-color: #e9c94b; background: #fbf5d9; }
+.prob-sev-BLOCKER { color: #8b1a1a; border-color: #8b1a1a; background: #f6e7e7; }
+.prob-sev-HIGH { color: #d0453c; border-color: #d0453c; background: #fdecea; }
+.prob-sev-MEDIUM { color: #b06f1f; border-color: #e8932e; background: #fdf1dc; }
+.prob-sev-LOW { color: #8a7418; border-color: #e9c94b; background: #fbf5d9; }
+.prob-sev-INFO { color: #4a7ba6; border-color: #8fb8de; background: #eaf3fa; }
 .hs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .hs-table th { text-align: left; color: var(--muted); font-size: 12px; padding: 7px 8px; border-bottom: 1px solid var(--border); }
 .hs-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
