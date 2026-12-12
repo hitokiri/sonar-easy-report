@@ -44,6 +44,7 @@ Sonar Easy Report is a small desktop app (Windows, macOS and Linux) that connect
 - **SonarQube-style reports** — quality gate status, *New Code* / *Overall Code* tabs, severity bars, gate conditions, activity chart and analysis history.
 - **Historical analyses** — open the report of any past analysis (#1 is the first one) with First / Previous / Next / Current navigation.
 - **PDF export** — a single report, several projects (one per page) or the full summary table.
+- **Bilingual interface** — English by default with a one-click switch to Spanish (EN/ES button in the top bar); the choice is remembered.
 - **Built-in logs console** — the *Logs* button (bottom right) shows what the app is doing, so any problem can be diagnosed.
 
 ## Quick start

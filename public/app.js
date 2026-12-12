@@ -4,6 +4,7 @@
 const state = {
   token: sessionStorage.getItem('sonarToken') || localStorage.getItem('sonarToken') || '',
   url: localStorage.getItem('sonarUrl') || '', // URL elegida en la interfaz ('' = la de .env)
+  lang: localStorage.getItem('sonarLang') === 'es' ? 'es' : 'en',
   config: { sonarUrl: '', hasEnvToken: false },
   projects: [],
   selected: new Set(),
@@ -20,6 +21,228 @@ const canUseEnvToken = () => state.config.hasEnvToken && sonarUrl() === state.co
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
+/* ============================== Idioma (i18n) ============================== */
+const I18N = {
+  en: {
+    notInApp: 'This interface must be opened inside the Sonar Report app.',
+    apiError: 'Error querying SonarQube',
+    validating: 'Validating token...',
+    invalidToken: 'Invalid token',
+    invalidTokenPerm: 'Invalid token or insufficient permissions.',
+    loading: 'Loading...',
+    loadingProjects: 'Loading projects...',
+    loadingReport: 'Loading report...',
+    loadingReportI: 'Loading report {i} of {n}...',
+    loadingAnalysis: 'Loading analysis...',
+    loadFail: 'Could not load: {e}',
+    never: 'Never',
+    noResults: 'No results',
+    projectsCount: '{a} projects accessible with this token · {b} shown',
+    pdfSummary: 'Summary PDF',
+    pdfSelected: 'PDF of selected ({n})',
+    pdfReport: 'Generate PDF',
+    searchPh: 'Search projects...',
+    qgAll: 'All Quality Gates',
+    qgNoneOpt: 'No analysis',
+    selAllTitle: 'Select all',
+    backBtn: '← Projects',
+    activityLabel: 'Analyses in activity',
+    allOpt: 'All',
+    logoutBtn: 'Change connection',
+    loginTitle: 'Connect to SonarQube',
+    loginIntro: 'Enter your SonarQube server URL and your user token. You will only see the projects that token can access. The token is used only from this machine and the application performs read-only queries.',
+    urlLabel: 'SonarQube URL',
+    tokenLabel: 'Token',
+    remember: 'Remember on this machine',
+    connectBtn: 'Connect',
+    printSummaryH1: 'SonarQube Report — Projects summary',
+    projectsH1: 'Projects',
+    thName: 'Project',
+    thLines: 'Lines',
+    thDate: 'Last analysis',
+    logTitle: 'Application logs',
+    logClear: 'Clear',
+    logClearTitle: 'Clear the console (the app.log file is kept)',
+    logClose: 'Close',
+    logToggleTitle: 'Show or hide the application logs',
+    logEmpty: 'No entries yet.',
+    logCount: '{n} entries',
+    logFile: 'file: {f}',
+    screenSrc: 'screen',
+    promRejected: 'Rejected promise: {r}',
+    langBtnTitle: 'Cambiar idioma / Switch language',
+    qgOk: '✓ Passed', qgErr: '✕ Failed', qgWarn: '! Warning', qgNoData: 'No data',
+    qgPassed: 'Passed', qgFailed: 'Failed', qgWarning: 'Warning', qgNotCalculated: 'Not calculated',
+    ratingTitle: 'Rating {l}',
+    secTitle: 'Security', relTitle: 'Reliability', mntTitle: 'Maintainability',
+    openIssues: 'open issues',
+    linesToCover: 'Of <b>{n}</b> lines to cover',
+    linesOf: 'Of <b>{n}</b> lines',
+    linesTotalSub: '{n} total lines',
+    linesOfCode: 'Lines of code',
+    totalIssues: 'Total issues',
+    hotspotsTitle: 'Security Hotspots',
+    coverageLabel: 'Coverage', duplicationsLabel: 'Duplications', issuesWord: 'Issues',
+    ncAccepted: 'Accepted issues',
+    ncAcceptedSub: 'Valid issues that were not fixed',
+    ncLinesToCover: 'Of <b>{n}</b> new lines to cover',
+    ncLinesNew: 'Of <b>{n}</b> new lines',
+    histVariation: 'Issue variation',
+    histVariationSub: 'Change in total issues since the start of the new code period',
+    histNote: 'SonarQube does not keep the new code details of previous analyses; the values evaluated by the Quality Gate in this analysis are shown.',
+    tabNew: 'New Code', tabOverall: 'Overall Code',
+    reportKicker: 'SonarQube Report', histSuffix: ' — historical analysis',
+    versionWord: 'version', lastAnalysis: 'last analysis', analysisWord: 'analysis', ofWord: 'of',
+    histBanner: 'You are viewing analysis <b>#{n}</b> from {date} — the values correspond to that point in time.',
+    histBannerFirst: ' (the first recorded)',
+    qgLabel: 'Quality Gate', qgWord: 'Quality Gate:',
+    noAnalyses: 'No analyses recorded.',
+    firstAnalysis: '(first analysis)',
+    viewing: 'Viewing', viewReport: 'View report',
+    upgradeNote: 'ⓘ First analysis since the upgrade to SonarQube {v}',
+    newAnalysis: 'New analysis:',
+    evtProfile: 'Quality profile', evtDetection: 'Issue detection', evtDefChange: 'Definition change', evtOther: 'Event',
+    meets: '✓ Met', fails: '✕ Not met',
+    condTitle: 'Quality Gate conditions',
+    thMetric: 'Metric', thValue: 'Value', thRequired: 'Required', thStatus: 'Status',
+    required: 'Required {r}',
+    mRelNew: 'New code reliability rating', mSecNew: 'New code security rating', mMntNew: 'New code maintainability rating',
+    mSwRelNew: 'New code reliability', mSwSecNew: 'New code security', mSwMntNew: 'New code maintainability',
+    mCovNew: 'New code coverage', mDupNew: 'New code duplicated lines', mHotReviewedNew: 'New code reviewed hotspots',
+    mNewIssues: 'New issues', mCov: 'Coverage', mDupLines: 'Duplicated lines',
+    mRelRating: 'Reliability rating', mSecRating: 'Security rating', mMntRating: 'Maintainability rating',
+    periodPrevVersion: 'Since previous version', periodSince: 'Since {p}', periodDays: 'Last {n} days', periodBranch: 'Compared with branch {p}',
+    startedAgo: 'Started {d}', startedOn: 'Started on {d}',
+    today: 'today', dayAgo: '1 day ago', daysAgo: '{n} days ago',
+    curSuffix: ' (current)', firstSuffix: ' (first)',
+    analysisNavLabel: 'Analyses',
+    firstTitle: 'First analysis', prevTitle: 'Previous analysis', nextTitle: 'Next analysis', latestTitle: 'Latest analysis',
+    firstBtn: '⏮ First', prevBtn: '◀ Previous', nextBtn: 'Next ▶', latestBtn: 'Latest ⏭',
+    noHistory: 'No history available for this metric.',
+    ariaHistory: 'History of {l}',
+    graphType: 'Chart type', activityTitle: 'Activity',
+    showing: 'Showing {s} of {t} analyses', showingSuf: ' (from the selected one backwards)',
+    kProjects: 'Projects', kQgPassed: 'Quality Gate Passed', kQgFailed: 'Quality Gate Failed', kQgNone: 'No analysis',
+    kSec: 'Security issues', kRel: 'Reliability issues', kMnt: 'Maintainability issues', kAvgCov: 'Average coverage', kLines: 'Lines of code',
+    generated: 'Generated on {d} · {u}',
+  },
+  es: {
+    notInApp: 'Esta interfaz debe abrirse dentro de la aplicación Sonar Report.',
+    apiError: 'Error al consultar SonarQube',
+    validating: 'Validando token...',
+    invalidToken: 'Token inválido',
+    invalidTokenPerm: 'Token inválido o sin permisos.',
+    loading: 'Cargando...',
+    loadingProjects: 'Cargando proyectos...',
+    loadingReport: 'Cargando reporte...',
+    loadingReportI: 'Cargando reporte {i} de {n}...',
+    loadingAnalysis: 'Cargando análisis...',
+    loadFail: 'No se pudieron cargar: {e}',
+    never: 'Nunca',
+    noResults: 'Sin resultados',
+    projectsCount: '{a} proyectos accesibles con este token · {b} mostrados',
+    pdfSummary: 'PDF del resumen',
+    pdfSelected: 'PDF de seleccionados ({n})',
+    pdfReport: 'Generar PDF',
+    searchPh: 'Buscar proyecto...',
+    qgAll: 'Todos los Quality Gates',
+    qgNoneOpt: 'Sin análisis',
+    selAllTitle: 'Seleccionar todos',
+    backBtn: '← Proyectos',
+    activityLabel: 'Análisis en actividad',
+    allOpt: 'Todos',
+    logoutBtn: 'Cambiar conexión',
+    loginTitle: 'Conectar con SonarQube',
+    loginIntro: 'Ingresa la URL de tu servidor SonarQube y tu token de usuario. Solo verás los proyectos a los que ese token tenga acceso. El token se usa únicamente desde esta máquina y la aplicación solo realiza consultas de lectura.',
+    urlLabel: 'URL de SonarQube',
+    tokenLabel: 'Token',
+    remember: 'Recordar en este equipo',
+    connectBtn: 'Conectar',
+    printSummaryH1: 'Reporte SonarQube — Resumen de proyectos',
+    projectsH1: 'Proyectos',
+    thName: 'Proyecto',
+    thLines: 'Líneas',
+    thDate: 'Último análisis',
+    logTitle: 'Logs de la aplicación',
+    logClear: 'Vaciar',
+    logClearTitle: 'Vaciar la consola (el archivo app.log se conserva)',
+    logClose: 'Cerrar',
+    logToggleTitle: 'Mostrar u ocultar los logs de la aplicación',
+    logEmpty: 'Aún no hay registros.',
+    logCount: '{n} registros',
+    logFile: 'archivo: {f}',
+    screenSrc: 'pantalla',
+    promRejected: 'Promesa rechazada: {r}',
+    qgOk: '✓ Passed', qgErr: '✕ Failed', qgWarn: '! Warning', qgNoData: 'Sin datos',
+    qgPassed: 'Passed', qgFailed: 'Failed', qgWarning: 'Warning', qgNotCalculated: 'Sin calcular',
+    ratingTitle: 'Calificación {l}',
+    secTitle: 'Seguridad', relTitle: 'Confiabilidad', mntTitle: 'Mantenibilidad',
+    openIssues: 'issues abiertos',
+    linesToCover: 'Sobre <b>{n}</b> líneas por cubrir',
+    linesOf: 'Sobre <b>{n}</b> líneas',
+    linesTotalSub: '{n} líneas totales',
+    linesOfCode: 'Líneas de código',
+    totalIssues: 'Issues totales',
+    hotspotsTitle: 'Puntos de seguridad',
+    coverageLabel: 'Cobertura', duplicationsLabel: 'Duplicaciones', issuesWord: 'Issues',
+    ncAccepted: 'Issues aceptados',
+    ncAcceptedSub: 'Issues válidos que no fueron corregidos',
+    ncLinesToCover: 'Sobre <b>{n}</b> líneas nuevas por cubrir',
+    ncLinesNew: 'Sobre <b>{n}</b> líneas nuevas',
+    histVariation: 'Variación de issues',
+    histVariationSub: 'Cambio en el total de issues desde el inicio del período de código nuevo',
+    histNote: 'SonarQube no conserva el detalle de código nuevo de análisis anteriores; se muestran los valores que evaluó el Quality Gate en este análisis.',
+    tabNew: 'Código nuevo', tabOverall: 'Código general',
+    reportKicker: 'Reporte SonarQube', histSuffix: ' — análisis histórico',
+    versionWord: 'versión', lastAnalysis: 'último análisis', analysisWord: 'análisis', ofWord: 'de',
+    histBanner: 'Estás viendo el análisis <b>#{n}</b> del {date} — los valores corresponden a ese momento.',
+    histBannerFirst: ' (el primero registrado)',
+    qgLabel: 'Quality Gate', qgWord: 'Quality Gate:',
+    noAnalyses: 'No hay análisis registrados.',
+    firstAnalysis: '(primer análisis)',
+    viewing: 'Viendo', viewReport: 'Ver reporte',
+    upgradeNote: 'ⓘ Primer análisis desde la actualización a SonarQube {v}',
+    newAnalysis: 'Nuevo análisis:',
+    evtProfile: 'Perfil de calidad', evtDetection: 'Detección de issues', evtDefChange: 'Cambio de definición', evtOther: 'Evento',
+    meets: '✓ Cumple', fails: '✕ No cumple',
+    condTitle: 'Condiciones del Quality Gate',
+    thMetric: 'Métrica', thValue: 'Valor', thRequired: 'Requerido', thStatus: 'Estado',
+    required: 'Requerido {r}',
+    mRelNew: 'Calificación de confiabilidad en código nuevo', mSecNew: 'Calificación de seguridad en código nuevo', mMntNew: 'Calificación de mantenibilidad en código nuevo',
+    mSwRelNew: 'Confiabilidad en código nuevo', mSwSecNew: 'Seguridad en código nuevo', mSwMntNew: 'Mantenibilidad en código nuevo',
+    mCovNew: 'Cobertura en código nuevo', mDupNew: 'Líneas duplicadas en código nuevo', mHotReviewedNew: 'Hotspots revisados en código nuevo',
+    mNewIssues: 'Issues nuevos', mCov: 'Cobertura', mDupLines: 'Líneas duplicadas',
+    mRelRating: 'Calificación de confiabilidad', mSecRating: 'Calificación de seguridad', mMntRating: 'Calificación de mantenibilidad',
+    periodPrevVersion: 'Desde la versión anterior', periodSince: 'Desde {p}', periodDays: 'Últimos {n} días', periodBranch: 'Comparado con la rama {p}',
+    startedAgo: 'Iniciado {d}', startedOn: 'Iniciado el {d}',
+    today: 'hoy', dayAgo: 'hace 1 día', daysAgo: 'hace {n} días',
+    curSuffix: ' (actual)', firstSuffix: ' (primero)',
+    analysisNavLabel: 'Análisis',
+    firstTitle: 'Primer análisis', prevTitle: 'Análisis anterior', nextTitle: 'Análisis siguiente', latestTitle: 'Último análisis',
+    firstBtn: '⏮ Primero', prevBtn: '◀ Anterior', nextBtn: 'Siguiente ▶', latestBtn: 'Actual ⏭',
+    noHistory: 'Sin historial disponible para esta métrica.',
+    ariaHistory: 'Historial de {l}',
+    graphType: 'Tipo de gráfico', activityTitle: 'Actividad',
+    showing: 'Mostrando {s} de {t} análisis', showingSuf: ' (desde el seleccionado hacia atrás)',
+    kProjects: 'Proyectos', kQgPassed: 'Quality Gate Passed', kQgFailed: 'Quality Gate Failed', kQgNone: 'Sin análisis',
+    kSec: 'Issues de seguridad', kRel: 'Issues de confiabilidad', kMnt: 'Issues de mantenibilidad', kAvgCov: 'Cobertura promedio', kLines: 'Líneas de código',
+    generated: 'Generado el {d} · {u}',
+  },
+};
+
+function t(key, vars = {}) {
+  const s = I18N[state.lang][key] ?? I18N.en[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+}
+
+function applyI18n() {
+  document.documentElement.lang = state.lang;
+  $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  $('#langBtn').textContent = state.lang === 'en' ? 'ES' : 'EN';
+}
+
 /* ============================== API ============================== */
 // Todas las peticiones a SonarQube pasan por el backend de la app (comando sonar_request):
 // lista blanca de solo lectura, manejo del token y errores — igual que hacía el servidor
@@ -27,7 +250,7 @@ const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const tauriApi = window.__TAURI__ ? window.__TAURI__.core : null;
 
 function invokeTauri(cmd, args) {
-  if (!tauriApi) return Promise.reject(new Error('Esta interfaz debe abrirse dentro de la aplicación Sonar Report.'));
+  if (!tauriApi) return Promise.reject(new Error(t('notInApp')));
   return tauriApi.invoke(cmd, args);
 }
 
@@ -42,7 +265,7 @@ async function api(path, params = {}) {
       baseUrl: state.url || null,
     });
   } catch (e) {
-    const err = new Error(e?.message || 'Error al consultar SonarQube');
+    const err = new Error(e?.message || t('apiError'));
     err.status = e?.status || 0;
     throw err;
   }
@@ -112,12 +335,13 @@ async function fetchAllAnalyses(key) {
 async function fetchReport(key) {
   if (state.reportCache.has(key)) return state.reportCache.get(key);
 
-  const [comp, measures, qg, analyses, history] = await Promise.all([
+  const [comp, measures, qg, analyses, history, hotspots] = await Promise.all([
     api('/api/components/show', { component: key }),
     api('/api/measures/component', { component: key, metricKeys: REPORT_METRICS.join(','), additionalFields: 'period' }),
     api('/api/qualitygates/project_status', { projectKey: key }).catch(() => null),
     fetchAllAnalyses(key).catch(() => []),
     fetchHistory(key).catch(() => ({})),
+    fetchHotspotProbs(key).catch(() => null),
   ]);
 
   const m = {};
@@ -127,6 +351,7 @@ async function fetchReport(key) {
     component: comp.component,
     analyses,
     history,
+    hotspots,
     qgByAnalysis: new Map(),
     // Estado actual del proyecto (último análisis).
     current: {
@@ -193,29 +418,40 @@ function compact(n) {
   if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
   return String(n);
 }
-const full = (n) => (n == null ? '—' : Number(n).toLocaleString('es-MX'));
+const locale = () => (state.lang === 'es' ? 'es-MX' : 'en-US');
+const full = (n) => (n == null ? '—' : Number(n).toLocaleString(locale()));
 const pct = (v) => (v == null || v === '' ? '—' : Number(v).toFixed(1) + '%');
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MONTHS = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+};
+const MONTHS_LONG = {
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+};
 
 function fmtDate(iso, withTime = false) {
   if (!iso) return '—';
   const d = new Date(iso);
-  let s = `${d.getDate()} de ${MONTHS_LONG[d.getMonth()]} de ${d.getFullYear()}`;
-  if (withTime) s += `, ${d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
-  return s;
+  if (state.lang === 'es') {
+    let s = `${d.getDate()} de ${MONTHS_LONG.es[d.getMonth()]} de ${d.getFullYear()}`;
+    if (withTime) s += `, ${d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`;
+    return s;
+  }
+  const s = d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  return withTime ? `${s}, ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : s;
 }
 function fmtShortDate(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[state.lang][d.getMonth()]} ${d.getFullYear()}`;
 }
 function daysAgo(iso) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  if (days <= 0) return 'hoy';
-  if (days === 1) return 'hace 1 día';
-  return `hace ${days} días`;
+  if (days <= 0) return t('today');
+  if (days === 1) return t('dayAgo');
+  return t('daysAgo', { n: days });
 }
 
 function parseSeverity(json) {
@@ -226,14 +462,14 @@ function parseSeverity(json) {
 /* ============================== Componentes visuales ============================== */
 function ratingBadge(letter, size = '') {
   if (!letter) return `<span class="rating none ${size}">—</span>`;
-  return `<span class="rating r-${letter} ${size}" title="Calificación ${letter}">${letter}</span>`;
+  return `<span class="rating r-${letter} ${size}" title="${t('ratingTitle', { l: letter })}">${letter}</span>`;
 }
 
 function qgBadge(status) {
-  if (status === 'OK') return '<span class="qg-pill ok">✓ Passed</span>';
-  if (status === 'ERROR') return '<span class="qg-pill err">✕ Failed</span>';
-  if (status === 'WARN') return '<span class="qg-pill warn">! Warning</span>';
-  return '<span class="qg-pill none">Sin datos</span>';
+  if (status === 'OK') return `<span class="qg-pill ok">${t('qgOk')}</span>`;
+  if (status === 'ERROR') return `<span class="qg-pill err">${t('qgErr')}</span>`;
+  if (status === 'WARN') return `<span class="qg-pill warn">${t('qgWarn')}</span>`;
+  return `<span class="qg-pill none">${t('qgNoData')}</span>`;
 }
 
 // Indicador de cobertura: anillo verde (cubierto) sobre rojo (sin cubrir).
@@ -273,6 +509,29 @@ function severityBar(sev) {
   return `<div class="sev"><div class="sev-bar">${segs}</div><div class="sev-legend">${legend}</div></div>`;
 }
 
+const PROBABILITIES = ['HIGH', 'MEDIUM', 'LOW'];
+
+async function fetchHotspotProbs(key) {
+  const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+  for (let p = 1; ; p++) {
+    const r = await api('/api/hotspots/search', { component: key, ps: 500, p });
+    const list = r.hotspots || [];
+    for (const h of list) if (counts[h.vulnerabilityProbability] != null) counts[h.vulnerabilityProbability]++;
+    if (!list.length || p * 500 >= (r.paging?.total || 0)) break;
+  }
+  return counts;
+}
+
+function probabilityBar(counts) {
+  if (!counts) return '';
+  const total = PROBABILITIES.reduce((a, k) => a + (counts[k] || 0), 0);
+  if (!total) return '';
+  const segs = PROBABILITIES.filter((k) => counts[k] > 0)
+    .map((k) => `<span class="seg sev-${k}" style="flex:${counts[k]}"></span>`).join('');
+  const legend = PROBABILITIES.map((k) => `<span><i class="dot sev-${k}"></i>${k[0] + k.slice(1).toLowerCase()} <b>${full(counts[k] || 0)}</b></span>`).join('');
+  return `<div class="sev"><div class="sev-bar">${segs}</div><div class="sev-legend">${legend}</div></div>`;
+}
+
 function metricCell({ title, value, unit = '', sub = '', indicator = '', extra = '' }) {
   return `<div class="metric">
     <div class="metric-head">
@@ -289,9 +548,9 @@ function metricCell({ title, value, unit = '', sub = '', indicator = '', extra =
 
 /* ============================== Gráfico de actividad ============================== */
 const GRAPH_TYPES = {
-  issues: { label: 'Issues', metric: 'violations', isPct: false },
-  coverage: { label: 'Cobertura', metric: 'coverage', isPct: true },
-  duplications: { label: 'Duplicaciones', metric: 'duplicated_lines_density', isPct: true },
+  issues: { labelKey: 'issuesWord', metric: 'violations', isPct: false },
+  coverage: { labelKey: 'coverageLabel', metric: 'coverage', isPct: true },
+  duplications: { labelKey: 'duplicationsLabel', metric: 'duplicated_lines_density', isPct: true },
 };
 
 function niceMax(v) {
@@ -308,7 +567,7 @@ function activityChart(history, type, leakDate, selectedDate) {
   const pts = (history[cfg.metric] || [])
     .filter((h) => h.value != null && h.value !== '')
     .map((h) => ({ t: new Date(h.date).getTime(), v: Number(h.value) }));
-  if (pts.length < 1) return '<p class="muted empty">Sin historial disponible para esta métrica.</p>';
+  if (pts.length < 1) return `<p class="muted empty">${t('noHistory')}</p>`;
 
   const W = 900, H = 260, L = 52, R = 14, T = 14, B = 46;
   const iw = W - L - R, ih = H - T - B;
@@ -357,8 +616,9 @@ function activityChart(history, type, leakDate, selectedDate) {
   const last = pts.filter((p) => p.t <= selT).at(-1) || pts[0];
   const dots = pts.length <= 40 ? pts.map((p) => `<circle cx="${x(p.t)}" cy="${y(p.v)}" r="2.5" class="pt"/>`).join('') : '';
 
-  return `<div class="chart-legend"><span><i class="line"></i>${cfg.label}</span><span><i class="leak-box"></i>Código nuevo</span></div>
-  <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Historial de ${cfg.label}">
+  const label = t(cfg.labelKey);
+  return `<div class="chart-legend"><span><i class="line"></i>${label}</span><span><i class="leak-box"></i>${t('tabNew')}</span></div>
+  <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${t('ariaHistory', { l: label })}">
     ${leak}${grid}${marker}
     <line x1="${L}" x2="${W - R}" y1="${T + ih}" y2="${T + ih}" class="baseline"/>
     ${xLabels}
@@ -388,7 +648,7 @@ function deltaText(cur, prev, label, isPct, lowerIsBetter = true) {
 
 // Lista los análisis desde el seleccionado hacia atrás (count = 0 → todos).
 function activityList(data, snap, count) {
-  if (!data.analyses.length) return '<p class="muted empty">No hay análisis registrados.</p>';
+  if (!data.analyses.length) return `<p class="muted empty">${t('noAnalyses')}</p>`;
   const h = data.history;
   const total = data.analyses.length;
   const start = Math.max(0, data.analyses.findIndex((a) => a.key === snap.analysis?.key));
@@ -406,47 +666,47 @@ function activityList(data, snap, count) {
     const cov = historyAt(h.coverage, a.date);
     const dup = historyAt(h.duplicated_lines_density, a.date);
     const deltas = [
-      deltaText(iss.cur, iss.prev, 'Issues', false, true),
-      deltaText(cov.cur, cov.prev, 'Cobertura', true, false),
-      deltaText(dup.cur, dup.prev, 'Duplicaciones', true, true),
+      deltaText(iss.cur, iss.prev, t('issuesWord'), false, true),
+      deltaText(cov.cur, cov.prev, t('coverageLabel'), true, false),
+      deltaText(dup.cur, dup.prev, t('duplicationsLabel'), true, true),
     ].filter(Boolean);
 
-    const evtLabel = { QUALITY_PROFILE: 'Perfil de calidad', ISSUE_DETECTION: 'Detección de issues', DEFINITION_CHANGE: 'Cambio de definición', OTHER: 'Evento' };
+    const evtLabel = { QUALITY_PROFILE: 'evtProfile', ISSUE_DETECTION: 'evtDetection', DEFINITION_CHANGE: 'evtDefChange', OTHER: 'evtOther' };
     return `<div class="analysis ${isSel ? 'selected' : ''}">
       <div class="analysis-head">
         <div>
-          <div class="analysis-date"><span class="analysis-num">#${number}</span> ${esc(fmtDate(a.date, true))}${number === 1 ? ' <span class="muted small">(primer análisis)</span>' : ''}</div>
+          <div class="analysis-date"><span class="analysis-num">#${number}</span> ${esc(fmtDate(a.date, true))}${number === 1 ? ` <span class="muted small">${t('firstAnalysis')}</span>` : ''}</div>
           ${version ? `<span class="version-tag">${esc(version.name)}</span>` : ''}
         </div>
         <div class="analysis-qg">
-          Quality Gate: ${qgStatus ? qgBadge(qgStatus) : '<span class="muted">—</span>'}
-          ${isSel ? '<span class="viewing no-print">Viendo</span>' : `<button class="btn link no-print view-analysis" data-analysis="${esc(a.key)}">Ver reporte</button>`}
+          ${t('qgWord')} ${qgStatus ? qgBadge(qgStatus) : '<span class="muted">—</span>'}
+          ${isSel ? `<span class="viewing no-print">${t('viewing')}</span>` : `<button class="btn link no-print view-analysis" data-analysis="${esc(a.key)}">${t('viewReport')}</button>`}
         </div>
       </div>
-      ${upgrade ? `<div class="info-box">ⓘ Primer análisis desde la actualización a SonarQube ${esc(upgrade.name)}</div>` : ''}
-      ${others.map((e) => `<div class="evt"><b>${evtLabel[e.category] || esc(e.category)}:</b> ${esc(e.name)}</div>`).join('')}
-      ${deltas.length ? `<div class="evt"><b>Nuevo análisis:</b> ${deltas.join(' <span class="sep">•</span> ')}</div>` : ''}
+      ${upgrade ? `<div class="info-box">${t('upgradeNote', { v: esc(upgrade.name) })}</div>` : ''}
+      ${others.map((e) => `<div class="evt"><b>${esc(evtLabel[e.category] ? t(evtLabel[e.category]) : e.category)}:</b> ${esc(e.name)}</div>`).join('')}
+      ${deltas.length ? `<div class="evt"><b>${t('newAnalysis')}</b> ${deltas.join(' <span class="sep">•</span> ')}</div>` : ''}
     </div>`;
   }).join('');
 }
 
 /* ============================== Quality Gate ============================== */
 const METRIC_NAMES = {
-  new_reliability_rating: 'Calificación de confiabilidad en código nuevo',
-  new_security_rating: 'Calificación de seguridad en código nuevo',
-  new_maintainability_rating: 'Calificación de mantenibilidad en código nuevo',
-  new_software_quality_reliability_rating: 'Confiabilidad en código nuevo',
-  new_software_quality_security_rating: 'Seguridad en código nuevo',
-  new_software_quality_maintainability_rating: 'Mantenibilidad en código nuevo',
-  new_coverage: 'Cobertura en código nuevo',
-  new_duplicated_lines_density: 'Líneas duplicadas en código nuevo',
-  new_security_hotspots_reviewed: 'Hotspots revisados en código nuevo',
-  new_violations: 'Issues nuevos',
-  coverage: 'Cobertura',
-  duplicated_lines_density: 'Líneas duplicadas',
-  reliability_rating: 'Calificación de confiabilidad',
-  security_rating: 'Calificación de seguridad',
-  sqale_rating: 'Calificación de mantenibilidad',
+  new_reliability_rating: 'mRelNew',
+  new_security_rating: 'mSecNew',
+  new_maintainability_rating: 'mMntNew',
+  new_software_quality_reliability_rating: 'mSwRelNew',
+  new_software_quality_security_rating: 'mSwSecNew',
+  new_software_quality_maintainability_rating: 'mSwMntNew',
+  new_coverage: 'mCovNew',
+  new_duplicated_lines_density: 'mDupNew',
+  new_security_hotspots_reviewed: 'mHotReviewedNew',
+  new_violations: 'mNewIssues',
+  coverage: 'mCov',
+  duplicated_lines_density: 'mDupLines',
+  reliability_rating: 'mRelRating',
+  security_rating: 'mSecRating',
+  sqale_rating: 'mMntRating',
 };
 
 function condValue(metric, v) {
@@ -465,31 +725,31 @@ function condRequired(c) {
 function qgConditionsTable(qg) {
   if (!qg?.conditions?.length) return '';
   const rows = qg.conditions.map((c) => `<tr>
-    <td>${esc(METRIC_NAMES[c.metricKey] || c.metricKey)}</td>
+    <td>${esc((METRIC_NAMES[c.metricKey] && t(METRIC_NAMES[c.metricKey])) || c.metricKey)}</td>
     <td>${condValue(c.metricKey, c.actualValue)}</td>
     <td>${esc(condRequired(c))}</td>
-    <td>${c.status === 'OK' ? '<span class="ok-txt">✓ Cumple</span>' : '<span class="err-txt">✕ No cumple</span>'}</td>
+    <td>${c.status === 'OK' ? `<span class="ok-txt">${t('meets')}</span>` : `<span class="err-txt">${t('fails')}</span>`}</td>
   </tr>`).join('');
   return `<div class="card section">
-    <h3>Condiciones del Quality Gate</h3>
-    <table class="conds"><thead><tr><th>Métrica</th><th>Valor</th><th>Requerido</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>
+    <h3>${t('condTitle')}</h3>
+    <table class="conds"><thead><tr><th>${t('thMetric')}</th><th>${t('thValue')}</th><th>${t('thRequired')}</th><th>${t('thStatus')}</th></tr></thead><tbody>${rows}</tbody></table>
   </div>`;
 }
 
 function requiredFor(qg, metricKey) {
   const c = qg?.conditions?.find((x) => x.metricKey === metricKey);
-  return c ? `Requerido ${condRequired(c)}` : '';
+  return c ? t('required', { r: condRequired(c) }) : '';
 }
 
 function periodLabel(period) {
-  if (!period) return 'Código nuevo';
+  if (!period) return t('tabNew');
   const p = period.parameter;
   switch (period.mode) {
-    case 'PREVIOUS_VERSION': return p ? `Desde ${p}` : 'Desde la versión anterior';
-    case 'NUMBER_OF_DAYS': case 'days': return `Últimos ${p} días`;
-    case 'REFERENCE_BRANCH': return `Comparado con la rama ${p}`;
-    case 'SPECIFIC_ANALYSIS': case 'date': return `Desde ${fmtShortDate(period.date)}`;
-    default: return p ? `Desde ${p}` : 'Código nuevo';
+    case 'PREVIOUS_VERSION': return p ? t('periodSince', { p }) : t('periodPrevVersion');
+    case 'NUMBER_OF_DAYS': case 'days': return t('periodDays', { n: p });
+    case 'REFERENCE_BRANCH': return t('periodBranch', { p });
+    case 'SPECIFIC_ANALYSIS': case 'date': return t('periodSince', { p: fmtShortDate(period.date) });
+    default: return p ? t('periodSince', { p }) : t('tabNew');
   }
 }
 
@@ -517,21 +777,21 @@ function condActual(qg, ...keys) {
 // Código nuevo del análisis actual (datos completos de SonarQube).
 function newCodeCurrent(m, snap, leakDate) {
   return `
-    <div class="nc-period"><span class="muted">Código nuevo</span> <b>${esc(periodLabel(snap.period))}</b>${leakDate ? ` &nbsp;<b>Iniciado ${daysAgo(leakDate)}</b> <span class="muted">(${fmtShortDate(leakDate)})</span>` : ''}</div>
+    <div class="nc-period"><span class="muted">${t('tabNew')}</span> <b>${esc(periodLabel(snap.period))}</b>${leakDate ? ` &nbsp;<b>${t('startedAgo', { d: daysAgo(leakDate) })}</b> <span class="muted">(${fmtShortDate(leakDate)})</span>` : ''}</div>
     <div class="grid g3">
-      ${metricCell({ title: 'Issues nuevos', value: full(num(m.new_violations)) })}
-      ${metricCell({ title: 'Issues aceptados', value: full(num(m.new_accepted_issues)), sub: 'Issues válidos que no fueron corregidos', indicator: '<span class="icon-circle">⏰</span>' })}
+      ${metricCell({ title: t('mNewIssues'), value: full(num(m.new_violations)) })}
+      ${metricCell({ title: t('ncAccepted'), value: full(num(m.new_accepted_issues)), sub: t('ncAcceptedSub'), indicator: '<span class="icon-circle">⏰</span>' })}
       ${metricCell({
-        title: 'Cobertura', value: pct(m.new_coverage), indicator: coverageRing(m.new_coverage),
-        sub: [requiredFor(snap.qg, 'new_coverage'), m.new_lines_to_cover != null ? `Sobre <b>${full(m.new_lines_to_cover)}</b> líneas nuevas por cubrir` : ''].filter(Boolean).join('<br>'),
+        title: t('coverageLabel'), value: pct(m.new_coverage), indicator: coverageRing(m.new_coverage),
+        sub: [requiredFor(snap.qg, 'new_coverage'), m.new_lines_to_cover != null ? t('ncLinesToCover', { n: full(m.new_lines_to_cover) }) : ''].filter(Boolean).join('<br>'),
       })}
     </div>
     <div class="grid g3 border-top">
       ${metricCell({
-        title: 'Duplicaciones', value: pct(m.new_duplicated_lines_density), indicator: duplicationRing(m.new_duplicated_lines_density),
-        sub: [requiredFor(snap.qg, 'new_duplicated_lines_density'), m.new_lines != null ? `Sobre <b>${full(m.new_lines)}</b> líneas nuevas` : ''].filter(Boolean).join('<br>'),
+        title: t('duplicationsLabel'), value: pct(m.new_duplicated_lines_density), indicator: duplicationRing(m.new_duplicated_lines_density),
+        sub: [requiredFor(snap.qg, 'new_duplicated_lines_density'), m.new_lines != null ? t('ncLinesNew', { n: full(m.new_lines) }) : ''].filter(Boolean).join('<br>'),
       })}
-      ${metricCell({ title: 'Security Hotspots', value: full(num(m.new_security_hotspots)), indicator: ratingBadge(rating(m.new_security_review_rating)) })}
+      ${metricCell({ title: t('hotspotsTitle'), value: full(num(m.new_security_hotspots)), indicator: ratingBadge(rating(m.new_security_review_rating)) })}
       <div class="metric"></div>
     </div>`;
 }
@@ -550,26 +810,26 @@ function newCodeHistorical(data, snap, leakDate) {
   const mntR = condActual(qg, 'new_software_quality_maintainability_rating', 'new_maintainability_rating');
 
   return `
-    <div class="nc-period"><span class="muted">Código nuevo</span> <b>${esc(periodLabel(snap.period))}</b>${leakDate ? ` &nbsp;<b>Iniciado el ${fmtShortDate(leakDate)}</b>` : ''}</div>
+    <div class="nc-period"><span class="muted">${t('tabNew')}</span> <b>${esc(periodLabel(snap.period))}</b>${leakDate ? ` &nbsp;<b>${t('startedOn', { d: fmtShortDate(leakDate) })}</b>` : ''}</div>
     <div class="grid g3">
       ${metricCell({
-        title: 'Variación de issues', value: diff == null ? '—' : `${diff > 0 ? '+' : ''}${full(diff)}`,
-        sub: 'Cambio en el total de issues desde el inicio del período de código nuevo',
+        title: t('histVariation'), value: diff == null ? '—' : `${diff > 0 ? '+' : ''}${full(diff)}`,
+        sub: t('histVariationSub'),
       })}
-      ${metricCell({ title: 'Cobertura', value: pct(cov), indicator: coverageRing(cov), sub: requiredFor(qg, 'new_coverage') })}
-      ${metricCell({ title: 'Duplicaciones', value: pct(dup), indicator: duplicationRing(dup), sub: requiredFor(qg, 'new_duplicated_lines_density') })}
+      ${metricCell({ title: t('coverageLabel'), value: pct(cov), indicator: coverageRing(cov), sub: requiredFor(qg, 'new_coverage') })}
+      ${metricCell({ title: t('duplicationsLabel'), value: pct(dup), indicator: duplicationRing(dup), sub: requiredFor(qg, 'new_duplicated_lines_density') })}
     </div>
     <div class="grid g3 border-top">
-      ${metricCell({ title: 'Confiabilidad', value: rating(relR) || '—', indicator: ratingBadge(rating(relR)) })}
-      ${metricCell({ title: 'Seguridad', value: rating(secR) || '—', indicator: ratingBadge(rating(secR)) })}
-      ${metricCell({ title: 'Mantenibilidad', value: rating(mntR) || '—', indicator: ratingBadge(rating(mntR)) })}
+      ${metricCell({ title: t('relTitle'), value: rating(relR) || '—', indicator: ratingBadge(rating(relR)) })}
+      ${metricCell({ title: t('secTitle'), value: rating(secR) || '—', indicator: ratingBadge(rating(secR)) })}
+      ${metricCell({ title: t('mntTitle'), value: rating(mntR) || '—', indicator: ratingBadge(rating(mntR)) })}
     </div>
-    <p class="note">SonarQube no conserva el detalle de código nuevo de análisis anteriores; se muestran los valores que evaluó el Quality Gate en este análisis.</p>`;
+    <p class="note">${t('histNote')}</p>`;
 }
 
 function analysisLabel(a, number, total) {
   const v = realVersion(a.projectVersion) ? `${a.projectVersion} · ` : '';
-  const tag = number === total ? ' (actual)' : number === 1 ? ' (primero)' : '';
+  const tag = number === total ? t('curSuffix') : number === 1 ? t('firstSuffix') : '';
   return `#${number} · ${v}${fmtShortDate(a.date)}${tag}`;
 }
 
@@ -580,11 +840,11 @@ function analysisNav(data, snap) {
   const options = data.analyses.map((a, i) =>
     `<option value="${esc(a.key)}" ${i === idx ? 'selected' : ''}>${esc(analysisLabel(a, total - i, total))}</option>`).join('');
   return `<div class="analysis-nav no-print">
-    <label class="inline"><b>Análisis</b> <select class="analysis-select">${options}</select></label>
-    <button class="btn nav-btn" data-go="first" ${idx === total - 1 ? 'disabled' : ''} title="Primer análisis">⏮ Primero</button>
-    <button class="btn nav-btn" data-go="prev" ${idx === total - 1 ? 'disabled' : ''} title="Análisis anterior">◀ Anterior</button>
-    <button class="btn nav-btn" data-go="next" ${idx === 0 ? 'disabled' : ''} title="Análisis siguiente">Siguiente ▶</button>
-    <button class="btn nav-btn" data-go="latest" ${idx === 0 ? 'disabled' : ''} title="Último análisis">Actual ⏭</button>
+    <label class="inline"><b>${t('analysisNavLabel')}</b> <select class="analysis-select">${options}</select></label>
+    <button class="btn nav-btn" data-go="first" ${idx === total - 1 ? 'disabled' : ''} title="${t('firstTitle')}">${t('firstBtn')}</button>
+    <button class="btn nav-btn" data-go="prev" ${idx === total - 1 ? 'disabled' : ''} title="${t('prevTitle')}">${t('prevBtn')}</button>
+    <button class="btn nav-btn" data-go="next" ${idx === 0 ? 'disabled' : ''} title="${t('nextTitle')}">${t('nextBtn')}</button>
+    <button class="btn nav-btn" data-go="latest" ${idx === 0 ? 'disabled' : ''} title="${t('latestTitle')}">${t('latestBtn')}</button>
   </div>`;
 }
 
@@ -605,77 +865,77 @@ function buildReport(data, snap, view) {
   const leakDate = snap.period?.date || (snap.isLatest ? c.leakPeriodDate : null);
 
   const qgClass = qgStatus === 'OK' ? 'ok' : qgStatus === 'ERROR' ? 'err' : qgStatus === 'WARN' ? 'warn' : 'none';
-  const qgText = qgStatus === 'OK' ? 'Passed' : qgStatus === 'ERROR' ? 'Failed' : qgStatus === 'WARN' ? 'Warning' : 'Sin calcular';
+  const qgText = qgStatus === 'OK' ? t('qgPassed') : qgStatus === 'ERROR' ? t('qgFailed') : qgStatus === 'WARN' ? t('qgWarning') : t('qgNotCalculated');
   const qgIcon = qgStatus === 'OK' ? '✓' : qgStatus === 'ERROR' ? '✕' : '!';
 
   const newCode = snap.isLatest ? newCodeCurrent(m, snap, leakDate) : newCodeHistorical(data, snap, leakDate);
 
   const overall = `
     <div class="grid g3">
-      ${metricCell({ title: 'Seguridad', value: `<span title="${full(secCount)}">${compact(secCount)}</span>`, unit: 'issues abiertos', indicator: ratingBadge(secRating), extra: severityBar(secSev) })}
-      ${metricCell({ title: 'Confiabilidad', value: `<span title="${full(relCount)}">${compact(relCount)}</span>`, unit: 'issues abiertos', indicator: ratingBadge(relRating), extra: severityBar(relSev) })}
-      ${metricCell({ title: 'Mantenibilidad', value: `<span title="${full(mntCount)}">${compact(mntCount)}</span>`, unit: 'issues abiertos', indicator: ratingBadge(mntRating), extra: severityBar(mntSev) })}
+      ${metricCell({ title: t('secTitle'), value: `<span title="${full(secCount)}">${compact(secCount)}</span>`, unit: t('openIssues'), indicator: ratingBadge(secRating), extra: severityBar(secSev) })}
+      ${metricCell({ title: t('relTitle'), value: `<span title="${full(relCount)}">${compact(relCount)}</span>`, unit: t('openIssues'), indicator: ratingBadge(relRating), extra: severityBar(relSev) })}
+      ${metricCell({ title: t('mntTitle'), value: `<span title="${full(mntCount)}">${compact(mntCount)}</span>`, unit: t('openIssues'), indicator: ratingBadge(mntRating), extra: severityBar(mntSev) })}
     </div>
     <div class="grid g3 border-top">
-      ${metricCell({ title: 'Issues aceptados', value: full(num(m.accepted_issues)), sub: 'Issues válidos que no fueron corregidos', indicator: '<span class="icon-circle warn">⏰</span>' })}
-      ${metricCell({ title: 'Cobertura', value: pct(m.coverage), indicator: coverageRing(m.coverage), sub: m.lines_to_cover != null ? `Sobre <b>${compact(m.lines_to_cover)}</b> líneas por cubrir` : '' })}
-      ${metricCell({ title: 'Duplicaciones', value: pct(m.duplicated_lines_density), indicator: duplicationRing(m.duplicated_lines_density), sub: m.lines != null ? `Sobre <b>${compact(m.lines)}</b> líneas` : '' })}
+      ${metricCell({ title: t('ncAccepted'), value: full(num(m.accepted_issues)), sub: t('ncAcceptedSub'), indicator: '<span class="icon-circle warn">⏰</span>' })}
+      ${metricCell({ title: t('coverageLabel'), value: pct(m.coverage), indicator: coverageRing(m.coverage), sub: m.lines_to_cover != null ? t('linesToCover', { n: compact(m.lines_to_cover) }) : '' })}
+      ${metricCell({ title: t('duplicationsLabel'), value: pct(m.duplicated_lines_density), indicator: duplicationRing(m.duplicated_lines_density), sub: m.lines != null ? t('linesOf', { n: compact(m.lines) }) : '' })}
     </div>
     <div class="grid g3 border-top">
-      ${metricCell({ title: 'Security Hotspots', value: full(num(m.security_hotspots)), indicator: ratingBadge(rating(m.security_review_rating)) })}
-      ${metricCell({ title: 'Líneas de código', value: `<span title="${full(m.ncloc)}">${compact(m.ncloc)}</span>`, sub: m.lines != null ? `${full(m.lines)} líneas totales` : '' })}
-      ${metricCell({ title: 'Issues totales', value: `<span title="${full(m.violations)}">${compact(m.violations)}</span>` })}
+      ${metricCell({ title: t('hotspotsTitle'), value: full(num(m.security_hotspots)), indicator: ratingBadge(rating(m.security_review_rating)), extra: probabilityBar(data.hotspots) })}
+      ${metricCell({ title: t('linesOfCode'), value: `<span title="${full(m.ncloc)}">${compact(m.ncloc)}</span>`, sub: m.lines != null ? t('linesTotalSub', { n: full(m.lines) }) : '' })}
+      ${metricCell({ title: t('totalIssues'), value: `<span title="${full(m.violations)}">${compact(m.violations)}</span>` })}
     </div>`;
 
-  const graphOptions = Object.entries(GRAPH_TYPES).map(([k, v]) => `<option value="${k}" ${k === view.graphType ? 'selected' : ''}>${v.label}</option>`).join('');
+  const graphOptions = Object.entries(GRAPH_TYPES).map(([k, v]) => `<option value="${k}" ${k === view.graphType ? 'selected' : ''}>${t(v.labelKey)}</option>`).join('');
   const shown = view.activityCount ? Math.min(view.activityCount, snap.number) : snap.number;
 
   return `<article class="report" data-key="${esc(c.key)}">
     <div class="report-title">
       <div>
-        <div class="print-only print-kicker">Reporte SonarQube${snap.isLatest ? '' : ' — análisis histórico'}</div>
+        <div class="print-only print-kicker">${t('reportKicker')}${snap.isLatest ? '' : t('histSuffix')}</div>
         <h1>${esc(c.name)}</h1>
-        <div class="muted small">${esc(c.key)}${snap.version ? ` · versión <b>${esc(snap.version)}</b>` : ''} · ${snap.isLatest ? 'último análisis' : 'análisis'} ${total ? `<b>#${snap.number}</b> de ${total} · ` : ''}${esc(fmtDate(snap.date, true))}</div>
+        <div class="muted small">${esc(c.key)}${snap.version ? ` · ${t('versionWord')} <b>${esc(snap.version)}</b>` : ''} · ${snap.isLatest ? t('lastAnalysis') : t('analysisWord')} ${total ? `<b>#${snap.number}</b> ${t('ofWord')} ${total} · ` : ''}${esc(fmtDate(snap.date, true))}</div>
       </div>
       <div class="print-only muted small gen-date"></div>
     </div>
 
     ${analysisNav(data, snap)}
-    ${snap.isLatest ? '' : `<div class="hist-banner">Estás viendo el análisis <b>#${snap.number}</b> del ${esc(fmtDate(snap.date, true))}${snap.number === 1 ? ' (el primero registrado)' : ''} — los valores corresponden a ese momento.</div>`}
+    ${snap.isLatest ? '' : `<div class="hist-banner">${t('histBanner', { n: snap.number, date: esc(fmtDate(snap.date, true)) })}${snap.number === 1 ? t('histBannerFirst') : ''}</div>`}
 
     <div class="qg-card">
       <div class="qg-icon ${qgClass}">${qgIcon}</div>
       <div>
-        <div class="qg-label">Quality Gate</div>
+        <div class="qg-label">${t('qgLabel')}</div>
         <div class="qg-status">${qgText}</div>
       </div>
     </div>
 
     <div class="tabs no-print">
-      <button class="tab ${view.tab !== 'overall' ? 'active' : ''}" data-tab="new">Código nuevo</button>
-      <button class="tab ${view.tab === 'overall' ? 'active' : ''}" data-tab="overall">Código general</button>
+      <button class="tab ${view.tab !== 'overall' ? 'active' : ''}" data-tab="new">${t('tabNew')}</button>
+      <button class="tab ${view.tab === 'overall' ? 'active' : ''}" data-tab="overall">${t('tabOverall')}</button>
     </div>
     <div class="card panel" data-panel="new" ${view.tab === 'overall' ? 'hidden' : ''}>
-      <h2 class="print-only panel-title">Código nuevo</h2>
+      <h2 class="print-only panel-title">${t('tabNew')}</h2>
       ${newCode}
     </div>
     <div class="card panel" data-panel="overall" ${view.tab === 'overall' ? '' : 'hidden'}>
-      <h2 class="print-only panel-title">Código general</h2>
+      <h2 class="print-only panel-title">${t('tabOverall')}</h2>
       ${overall}
     </div>
 
     ${qgConditionsTable(snap.qg)}
 
-    <h2 class="section-title">Actividad</h2>
+    <h2 class="section-title">${t('activityTitle')}</h2>
     <div class="card section activity">
       <div class="graph-head no-print">
-        <label class="inline"><b>Tipo de gráfico</b>
+        <label class="inline"><b>${t('graphType')}</b>
           <select class="graph-type">${graphOptions}</select>
         </label>
       </div>
       <div class="graph">${activityChart(data.history, view.graphType, leakDate, snap.isLatest ? null : snap.date)}</div>
       <div class="analyses">${activityList(data, snap, view.activityCount)}</div>
-      ${total ? `<p class="muted small center">Mostrando ${shown} de ${total} análisis${snap.isLatest ? '' : ' (desde el seleccionado hacia atrás)'}</p>` : ''}
+      ${total ? `<p class="muted small center">${t('showing', { s: shown, t: total })}${snap.isLatest ? '' : t('showingSuf')}</p>` : ''}
     </div>
   </article>`;
 }
@@ -683,7 +943,7 @@ function buildReport(data, snap, view) {
 // Renderiza (o vuelve a renderizar) el reporte de un proyecto en su contenedor.
 async function renderReport(wrap) {
   const { data, view } = wrap._report;
-  loading(true, 'Cargando análisis...');
+  loading(true, t('loadingAnalysis'));
   try {
     const snap = await loadSnapshot(data, view.analysisKey);
     wrap.innerHTML = buildReport(data, snap, view);
@@ -733,7 +993,7 @@ function show(view) {
   window.scrollTo(0, 0);
 }
 
-function loading(on, text = 'Cargando...') {
+function loading(on, text = t('loading')) {
   $('#loading').hidden = !on;
   $('#loadingText').textContent = text;
 }
@@ -747,15 +1007,15 @@ function toast(msg) {
 }
 
 async function connect() {
-  loading(true, 'Validando token...');
+  loading(true, t('validating'));
   try {
     const v = await api('/api/authentication/validate');
-    if (!v.valid) throw Object.assign(new Error('Token inválido'), { status: 401 });
+    if (!v.valid) throw Object.assign(new Error(t('invalidToken')), { status: 401 });
     await loadProjects();
     return true;
   } catch (e) {
     show('loginView');
-    if (state.token) { $('#loginError').textContent = e.status === 401 ? 'Token inválido o sin permisos.' : e.message; $('#loginError').hidden = false; }
+    if (state.token) { $('#loginError').textContent = e.status === 401 ? t('invalidTokenPerm') : e.message; $('#loginError').hidden = false; }
     return false;
   } finally {
     loading(false);
@@ -763,7 +1023,7 @@ async function connect() {
 }
 
 async function loadProjects() {
-  loading(true, 'Cargando proyectos...');
+  loading(true, t('loadingProjects'));
   const comps = await fetchAllProjects();
   const measures = await fetchListMeasures(comps.map((c) => c.key));
   state.projects = comps.map((c) => {
@@ -800,15 +1060,15 @@ function renderKpis(list) {
   const avgCov = analysed.length ? analysed.reduce((a, p) => a + p.cov, 0) / analysed.length : null;
   const tile = (label, value, cls = '') => `<div class="kpi ${cls}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div></div>`;
   $('#kpis').innerHTML = [
-    tile('Proyectos', list.length),
-    tile('Quality Gate Passed', passed, 'ok'),
-    tile('Quality Gate Failed', failed, failed ? 'err' : ''),
-    tile('Sin análisis', none),
-    tile('Issues de seguridad', `<span title="${full(sum('sec'))}">${compact(sum('sec'))}</span>`),
-    tile('Issues de confiabilidad', `<span title="${full(sum('rel'))}">${compact(sum('rel'))}</span>`),
-    tile('Issues de mantenibilidad', `<span title="${full(sum('mnt'))}">${compact(sum('mnt'))}</span>`),
-    tile('Cobertura promedio', avgCov == null ? '—' : pct(avgCov)),
-    tile('Líneas de código', `<span title="${full(sum('ncloc'))}">${compact(sum('ncloc'))}</span>`),
+    tile(t('kProjects'), list.length),
+    tile(t('kQgPassed'), passed, 'ok'),
+    tile(t('kQgFailed'), failed, failed ? 'err' : ''),
+    tile(t('kQgNone'), none),
+    tile(t('kSec'), `<span title="${full(sum('sec'))}">${compact(sum('sec'))}</span>`),
+    tile(t('kRel'), `<span title="${full(sum('rel'))}">${compact(sum('rel'))}</span>`),
+    tile(t('kMnt'), `<span title="${full(sum('mnt'))}">${compact(sum('mnt'))}</span>`),
+    tile(t('kAvgCov'), avgCov == null ? '—' : pct(avgCov)),
+    tile(t('kLines'), `<span title="${full(sum('ncloc'))}">${compact(sum('ncloc'))}</span>`),
   ].join('');
 }
 
@@ -824,7 +1084,7 @@ function filteredProjects() {
 
 function renderProjects() {
   const list = filteredProjects();
-  $('#projectsCount').textContent = `${state.projects.length} proyectos accesibles con este token · ${list.length} mostrados`;
+  $('#projectsCount').textContent = t('projectsCount', { a: state.projects.length, b: list.length });
   renderKpis(list);
   const issueCell = (count, r) => `<div class="cell-rating">${ratingBadge(r, 'sm')}<span title="${full(count)}">${count == null ? '—' : compact(count)}</span></div>`;
   $('#projectsBody').innerHTML = list.map((p) => `<tr data-key="${esc(p.key)}">
@@ -838,8 +1098,8 @@ function renderProjects() {
     <td><div class="cell-rating">${p.cov != null ? coverageRing(p.cov, 20) : ''}<span>${pct(p.cov)}</span></div></td>
     <td><div class="cell-rating">${p.dup != null ? duplicationRing(p.dup, 20) : ''}<span>${pct(p.dup)}</span></div></td>
     <td title="${full(p.ncloc)}">${compact(p.ncloc)}</td>
-    <td class="nowrap">${p.analysisDate ? fmtShortDate(p.analysisDate) : '<span class="muted">Nunca</span>'}</td>
-  </tr>`).join('') || '<tr><td colspan="11" class="muted center">Sin resultados</td></tr>';
+    <td class="nowrap">${p.analysisDate ? fmtShortDate(p.analysisDate) : `<span class="muted">${t('never')}</span>`}</td>
+  </tr>`).join('') || `<tr><td colspan="11" class="muted center">${t('noResults')}</td></tr>`;
 
   $$('th[data-sort]').forEach((th) => th.classList.toggle('sorted', th.dataset.sort === state.sort.key));
   updateSelectionUi(list);
@@ -847,7 +1107,7 @@ function renderProjects() {
 
 function updateSelectionUi(list = filteredProjects()) {
   const n = state.selected.size;
-  $('#pdfSelectedBtn').textContent = `PDF de seleccionados (${n})`;
+  $('#pdfSelectedBtn').textContent = t('pdfSelected', { n });
   $('#pdfSelectedBtn').disabled = n === 0;
   const selectable = list.filter((p) => p.analysisDate);
   $('#selectAll').checked = selectable.length > 0 && selectable.every((p) => state.selected.has(p.key));
@@ -862,7 +1122,7 @@ async function openReports(keys, analysisKey = null) {
   show('reportView');
   const errors = [];
   for (let i = 0; i < keys.length; i++) {
-    loading(true, keys.length > 1 ? `Cargando reporte ${i + 1} de ${keys.length}...` : 'Cargando reporte...');
+    loading(true, keys.length > 1 ? t('loadingReportI', { i: i + 1, n: keys.length }) : t('loadingReport'));
     try {
       const data = await fetchReport(keys[i]);
       const wrap = document.createElement('div');
@@ -876,11 +1136,11 @@ async function openReports(keys, analysisKey = null) {
   }
   loading(false);
   stampPrintDate();
-  if (errors.length) toast('No se pudieron cargar: ' + errors.join('; '));
+  if (errors.length) toast(t('loadFail', { e: errors.join('; ') }));
 }
 
 function stampPrintDate() {
-  const txt = `Generado el ${fmtDate(new Date().toISOString(), true)} · ${sonarUrl()}`;
+  const txt = t('generated', { d: fmtDate(new Date().toISOString(), true), u: sonarUrl() });
   $$('.gen-date, .print-meta').forEach((el) => (el.textContent = txt));
 }
 
@@ -921,6 +1181,14 @@ function bind() {
     state.reportCache.clear();
     $('#tokenInput').value = '';
     show('loginView');
+  });
+
+  $('#langBtn').addEventListener('click', () => {
+    state.lang = state.lang === 'en' ? 'es' : 'en';
+    localStorage.setItem('sonarLang', state.lang);
+    applyI18n();
+    if (!$('#projectsView').hidden) renderProjects();
+    $$('.report-page').forEach((wrap) => renderReport(wrap));
   });
 
   $('#brandHome').addEventListener('click', () => { if (state.projects.length) show('projectsView'); });
@@ -999,9 +1267,9 @@ function renderLogs() {
     const cls = e.level === 'ERROR' ? 'log-error' : e.level === 'WARN' ? 'log-warn' : '';
     return `<div class="log-line ${cls}"><span class="log-time">${esc(e.time)}</span> <span class="log-src">[${esc(e.source)}]</span> ${esc(e.message)}</div>`;
   });
-  $('#logBody').innerHTML = rows.length ? rows.join('') : '<div class="log-line muted">Aún no hay registros.</div>';
-  $('#logCount').textContent = `${logState.entries.length} registros`;
-  $('#logMeta').textContent = [logState.header, logState.file && `archivo: ${logState.file}`].filter(Boolean).join(' · ');
+  $('#logBody').innerHTML = rows.length ? rows.join('') : `<div class="log-line muted">${t('logEmpty')}</div>`;
+  $('#logCount').textContent = t('logCount', { n: logState.entries.length });
+  $('#logMeta').textContent = [logState.header, logState.file && t('logFile', { f: logState.file })].filter(Boolean).join(' · ');
   $('#logBody').scrollTop = $('#logBody').scrollHeight;
 }
 
@@ -1027,10 +1295,10 @@ function initLogs() {
     refreshLogs();
   });
   window.addEventListener('error', (e) => {
-    logFromUi('error', 'pantalla', `${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ''}`);
+    logFromUi('error', t('screenSrc'), `${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ''}`);
   });
   window.addEventListener('unhandledrejection', (e) => {
-    logFromUi('error', 'pantalla', `Promesa rechazada: ${e.reason?.message || e.reason}`);
+    logFromUi('error', t('screenSrc'), t('promRejected', { r: e.reason?.message || e.reason }));
   });
   // Ventana de app: sin menú de clic derecho ni atajos de herramientas de desarrollo.
   document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1048,6 +1316,7 @@ function initLogs() {
 
 /* ============================== Inicio ============================== */
 (async function init() {
+  applyI18n();
   initLogs();
   bind();
   try {

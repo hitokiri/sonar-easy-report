@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -14,21 +14,22 @@
     </div>
     <div class="topbar-right">
       <span class="server" id="serverLabel"></span>
-      <button class="btn ghost" id="logoutBtn" hidden>Cambiar conexión</button>
+      <button class="btn ghost" id="langBtn" data-i18n-title="langBtnTitle">ES</button>
+      <button class="btn ghost" id="logoutBtn" hidden data-i18n="logoutBtn">Cambiar conexión</button>
     </div>
   </header>
 
   <!-- Login -->
   <section id="loginView" class="view login" hidden>
     <form id="loginForm" class="card login-card">
-      <h1>Conectar con SonarQube</h1>
-      <p class="muted">Ingresa la URL de tu servidor SonarQube y tu token de usuario. Solo verás los proyectos a los que ese token tenga acceso. El token se usa únicamente desde esta máquina y la aplicación solo realiza consultas de lectura.</p>
-      <label for="urlInput">URL de SonarQube</label>
+      <h1 data-i18n="loginTitle">Connect to SonarQube</h1>
+      <p class="muted" data-i18n="loginIntro">Enter your SonarQube server URL and your user token. You will only see the projects that token can access. The token is used only from this machine and the application performs read-only queries.</p>
+      <label for="urlInput" data-i18n="urlLabel">SonarQube URL</label>
       <input id="urlInput" type="url" placeholder="https://sonarqube.ejemplo.com" autocomplete="url" required />
-      <label for="tokenInput">Token</label>
+      <label for="tokenInput" data-i18n="tokenLabel">Token</label>
       <input id="tokenInput" type="password" placeholder="squ_..." autocomplete="off" required />
-      <label class="check"><input type="checkbox" id="rememberToken" /> Recordar en este equipo</label>
-      <button class="btn primary" type="submit">Conectar</button>
+      <label class="check"><input type="checkbox" id="rememberToken" /> <span data-i18n="remember">Remember on this machine</span></label>
+      <button class="btn primary" type="submit" data-i18n="connectBtn">Connect</button>
       <p class="error" id="loginError" hidden></p>
     </form>
   </section>
@@ -37,16 +38,16 @@
   <section id="projectsView" class="view" hidden>
     <div class="page">
       <div class="print-header print-only">
-        <h1>Reporte SonarQube — Resumen de proyectos</h1>
+        <h1 data-i18n="printSummaryH1">SonarQube Report — Projects summary</h1>
         <p class="print-meta"></p>
       </div>
       <div class="page-head no-print">
         <div>
-          <h1>Proyectos</h1>
+          <h1 data-i18n="projectsH1">Projects</h1>
           <p class="muted" id="projectsCount"></p>
         </div>
         <div class="actions">
-          <button class="btn" id="pdfSummaryBtn">PDF del resumen</button>
+          <button class="btn" id="pdfSummaryBtn" data-i18n="pdfSummary">Summary PDF</button>
           <button class="btn primary" id="pdfSelectedBtn" disabled>PDF de seleccionados (0)</button>
         </div>
       </div>
@@ -54,12 +55,12 @@
       <div class="kpis" id="kpis"></div>
 
       <div class="filters no-print">
-        <input id="searchInput" type="search" placeholder="Buscar proyecto..." />
+        <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="Search projects..." />
         <select id="qgFilter">
-          <option value="">Todos los Quality Gates</option>
+          <option value="" data-i18n="qgAll">All Quality Gates</option>
           <option value="OK">Passed</option>
           <option value="ERROR">Failed</option>
-          <option value="NONE">Sin análisis</option>
+          <option value="NONE" data-i18n="qgNoneOpt">No analysis</option>
         </select>
       </div>
 
@@ -67,17 +68,17 @@
         <table class="projects">
           <thead>
             <tr>
-              <th class="no-print"><input type="checkbox" id="selectAll" title="Seleccionar todos" /></th>
-              <th data-sort="name">Proyecto</th>
-              <th data-sort="qg">Quality Gate</th>
-              <th data-sort="sec">Seguridad</th>
-              <th data-sort="rel">Confiabilidad</th>
-              <th data-sort="mnt">Mantenibilidad</th>
-              <th data-sort="hot">Hotspots</th>
-              <th data-sort="cov">Cobertura</th>
-              <th data-sort="dup">Duplicaciones</th>
-              <th data-sort="ncloc">Líneas</th>
-              <th data-sort="date">Último análisis</th>
+              <th class="no-print"><input type="checkbox" id="selectAll" data-i18n-title="selAllTitle" title="Select all" /></th>
+              <th data-sort="name" data-i18n="thName">Project</th>
+              <th data-sort="qg" data-i18n="qgLabel">Quality Gate</th>
+              <th data-sort="sec" data-i18n="secTitle">Security</th>
+              <th data-sort="rel" data-i18n="relTitle">Reliability</th>
+              <th data-sort="mnt" data-i18n="mntTitle">Maintainability</th>
+              <th data-sort="hot" data-i18n="hotspotsTitle">Security Hotspots</th>
+              <th data-sort="cov" data-i18n="coverageLabel">Coverage</th>
+              <th data-sort="dup" data-i18n="duplicationsLabel">Duplications</th>
+              <th data-sort="ncloc" data-i18n="thLines">Lines</th>
+              <th data-sort="date" data-i18n="thDate">Last analysis</th>
             </tr>
           </thead>
           <tbody id="projectsBody"></tbody>
@@ -90,36 +91,36 @@
   <section id="reportView" class="view" hidden>
     <div class="page">
       <div class="page-head no-print">
-        <button class="btn ghost" id="backBtn">← Proyectos</button>
+        <button class="btn ghost" id="backBtn" data-i18n="backBtn">← Projects</button>
         <div class="actions">
-          <label class="inline">Análisis en actividad
+          <label class="inline"><span data-i18n="activityLabel">Analyses in activity</span>
             <select id="activityCount">
-              <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="0">Todos</option>
+              <option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="0" data-i18n="allOpt">All</option>
             </select>
           </label>
-          <button class="btn primary" id="pdfReportBtn">Generar PDF</button>
+          <button class="btn primary" id="pdfReportBtn" data-i18n="pdfReport">Generate PDF</button>
         </div>
       </div>
       <div id="reportContainer"></div>
     </div>
   </section>
 
-  <div id="loading" class="loading no-print" hidden><div class="spinner"></div><span id="loadingText">Cargando...</span></div>
+  <div id="loading" class="loading no-print" hidden><div class="spinner"></div><span id="loadingText" data-i18n="loading">Loading...</span></div>
   <div id="toast" class="toast no-print" hidden></div>
 
   <!-- Consola de logs de la aplicación -->
   <div id="logDrawer" class="log-drawer no-print" hidden>
     <div class="log-head">
-      <b>Logs de la aplicación</b>
+      <b data-i18n="logTitle">Application logs</b>
       <span class="muted small" id="logCount"></span>
       <span class="flex-spacer"></span>
-      <button class="btn link" id="logClearBtn" title="Vaciar la consola (el archivo app.log se conserva)">Vaciar</button>
-      <button class="btn link" id="logCloseBtn">Cerrar</button>
+      <button class="btn link" id="logClearBtn" data-i18n-title="logClearTitle" title="Clear the console (the app.log file is kept)" data-i18n="logClear">Clear</button>
+      <button class="btn link" id="logCloseBtn" data-i18n="logClose">Close</button>
     </div>
     <div class="log-meta" id="logMeta"></div>
     <pre class="log-body" id="logBody" tabindex="0"></pre>
   </div>
-  <button id="logToggle" class="log-toggle no-print" title="Mostrar u ocultar los logs de la aplicación">Logs</button>
+  <button id="logToggle" class="log-toggle no-print" data-i18n-title="logToggleTitle" title="Show or hide the application logs">Logs</button>
 
   <script src="app.js"></script>
 </body>

@@ -22,6 +22,7 @@ const ALLOWED_API: &[&str] = &[
     "/api/project_analyses/search",
     "/api/new_code_periods/show",
     "/api/project_branches/list",
+    "/api/hotspots/search",
 ];
 
 struct EnvCfg {

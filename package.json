@@ -1,6 +1,6 @@
 {
   "name": "sonar-report",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reporte visual local de proyectos SonarQube con exportación a PDF",
   "private": true,
   "author": "Edgar Martinez <emartinez@cikume.com>",
