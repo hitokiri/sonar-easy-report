@@ -52,9 +52,9 @@ Descarga el instalador de tu plataforma desde [Releases](https://github.com/hito
 
 | Plataforma | Archivo |
 |---|---|
-| Windows (x64) | `sonar-report-win-x64-setup.exe` |
-| macOS (Apple Silicon) | `sonar-report-macos-arm64.dmg` |
-| Linux (x86_64) | `sonar-report-linux-x86_64.AppImage` |
+| Windows (x64) | `sonar-report-<version>-win-x64-setup.exe` |
+| macOS (Apple Silicon) | `sonar-report-<version>-macos-arm64.dmg` |
+| Linux (x86_64, Ubuntu 24.04+) | `sonar-report-<version>-linux-x86_64.AppImage` |
 
 Opcional: copia `.env.example` a `.env` (junto al ejecutable) para predefinir la URL de SonarQube y un token por defecto.
 
