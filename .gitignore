@@ -1,0 +1,5 @@
+# Configuración local con el token de SonarQube
+.env
+node_modules/
+*.log
+*.pdf

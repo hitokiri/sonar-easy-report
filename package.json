@@ -1,0 +1,15 @@
+{
+  "name": "sonar-report",
+  "version": "1.0.0",
+  "description": "Reporte visual local de proyectos SonarQube con exportación a PDF",
+  "private": true,
+  "author": "Edgar Martinez <emartinez@cikume.com>",
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,89 @@
+SOFTWARE LICENSE — Sonar Easy Report
+=====================================
+
+Copyright (c) 2026 Edgar Martinez.
+Permissions contact: emartinez@cikume.com
+
+------------------------------------------------------------------
+SUMMARY (non-binding; the full text is below)
+------------------------------------------------------------------
+- FREE USE (open / non-commercial): you may use, copy, modify and
+  distribute this software free of charge, as long as you give
+  attribution to the author and declare any changes you made.
+- PRIVATE / COMMERCIAL USE: if you want to use it for commercial
+  purposes or inside a proprietary / closed-source product, you must
+  request prior written permission from the author.
+
+------------------------------------------------------------------
+1. SCOPE
+------------------------------------------------------------------
+This software and the associated documentation files (the
+"Software") are protected by copyright. The copyright holder is
+Edgar Martinez.
+
+------------------------------------------------------------------
+2. FREE USE (open / non-commercial)
+------------------------------------------------------------------
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Software, to use, copy, modify, merge, publish and
+distribute the Software, in whole or in part, provided that all of
+the following conditions are met:
+
+2.1. ATTRIBUTION
+     You must keep visible, in all copies or substantial portions of
+     the Software (source code, binaries and documentation), this
+     copyright notice and this license notice.
+
+     If you distribute the Software, whether original or modified,
+     you must prominently credit the original author:
+
+         "Developed by Edgar Martinez"
+
+     and keep said credits visible.
+
+2.2. DECLARE CHANGES
+     If you modify the Software, you must clearly document the
+     changes you made (for example, in a CHANGELOG file, in the
+     README, or via notices in the headers of the modified files).
+     The goal is that anyone who receives the Software knows it has
+     been modified and what those modifications consist of.
+
+2.3. PRESERVE NOTICES
+     You must not remove, hide or alter any existing intellectual
+     property, copyright or attribution notices.
+
+------------------------------------------------------------------
+3. PRIVATE / COMMERCIAL USE — PERMISSION REQUIRED
+------------------------------------------------------------------
+The following are expressly PROHIBITED unless authorized in advance:
+
+  a) Using the Software for commercial or profit-making purposes.
+  b) Incorporating the Software (in whole or in part) into
+     proprietary / closed-source products, services or solutions.
+  c) Offering the Software, modified or not, as part of a commercial
+     offering without authorization.
+
+For any of the above cases you must first obtain explicit written
+permission from the copyright holder.
+
+To request permission, contact:
+    emartinez@cikume.com
+
+------------------------------------------------------------------
+4. NO WARRANTY
+------------------------------------------------------------------
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------
+5. ACCEPTANCE
+------------------------------------------------------------------
+Using, copying, modifying or distributing the Software implies
+acceptance of this license. If you do not agree with its terms, do
+not use the Software.

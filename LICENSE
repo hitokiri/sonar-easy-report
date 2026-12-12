@@ -1,0 +1,90 @@
+LICENCIA DE SOFTWARE — Sonar Easy Report
+==========================================
+
+Derechos de autor (c) 2026 Edgar Martinez.
+Contacto para permisos: emartinez@cikume.com
+
+------------------------------------------------------------------
+RESUMEN (no vinculante; el texto completo está abajo)
+------------------------------------------------------------------
+- USO LIBRE (abierto / no comercial): puedes usar, copiar, modificar
+  y distribuir este software de forma gratuita, siempre que des
+  atribución al autor y declares los cambios que hayas hecho.
+- USO PRIVADO / COMERCIAL: si quieres usarlo con fines comerciales o
+  dentro de un producto privativo / de código cerrado, debes pedir
+  permiso previo y por escrito al autor.
+
+------------------------------------------------------------------
+1. ALCANCE
+------------------------------------------------------------------
+Este software y los archivos de documentación asociados (el
+"Software") están protegidos por derechos de autor. El titular de
+los derechos es Edgar Martinez.
+
+------------------------------------------------------------------
+2. USO LIBRE (abierto / no comercial)
+------------------------------------------------------------------
+Se concede permiso, de forma gratuita, a cualquier persona que
+obtenga una copia del Software, para usarlo, copiarlo, modificarlo,
+fusionar, publicar y distribuirlo, total o parcialmente, siempre que
+cumpla todas las condiciones siguientes:
+
+2.1. ATRIBUCIÓN
+     Debes conservar de forma visible, en todas las copias o porciones
+     sustanciales del Software (código fuente, compilados y
+     documentación), este aviso de derechos de autor y el presente
+     aviso de licencia.
+
+     Si distribuyes el Software, ya sea original o modificado, debes
+     mencionar de forma destacada al autor original:
+
+         "Desarrollado por Edgar Martinez"
+
+     y mantener dichos créditos visibles.
+
+2.2. DECLARAR LOS CAMBIOS
+     Si modificas el Software, debes documentar de manera clara los
+     cambios que hayas realizado (por ejemplo, en un archivo
+     CHANGELOG, en el README, o mediante avisos en la cabecera de los
+     archivos modificados). El objetivo es que cualquier persona que
+     reciba el Software sepa que ha sido modificado y en qué consiste
+     dicha modificación.
+
+2.3. CONSERVAR LOS AVISOS
+     No debes eliminar, ocultar ni alterar los avisos de propiedad
+     intelectual, derechos de autor o atribución existentes.
+
+------------------------------------------------------------------
+3. USO PRIVADO / COMERCIAL — REQUIERE PERMISO
+------------------------------------------------------------------
+Queda expresamente PROHIBIDO, salvo autorización previa:
+
+  a) Usar el Software con fines comerciales o de lucro.
+  b) Incorporar el Software (total o parcialmente) en productos,
+     servicios o soluciones privativas / de código cerrado.
+  c) Ofrecer el Software, modificado o no, como parte de una oferta
+     comercial sin autorización.
+
+Para cualquiera de los casos anteriores debes obtener previamente un
+permiso explícito y por escrito del titular de los derechos.
+
+Para solicitar permiso, contacta a:
+    emartinez@cikume.com
+
+------------------------------------------------------------------
+4. SIN GARANTÍA
+------------------------------------------------------------------
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO,
+EXPRESA O IMPLÍCITA, INCLUIDAS LAS GARANTÍAS DE COMERCIALIZACIÓN,
+IDONEIDAD PARA UN PROPÓSITO PARTICULAR Y NO INFRACCIÓN. EN NINGÚN
+CASO LOS AUTORES O TITULARES DE DERECHOS DE AUTOR SERÁN RESPONSABLES
+DE NINGÚN RECLAMO, DAÑO U OTRA RESPONSABILIDAD, YA SEA EN UNA ACCIÓN
+CONTRACTUAL, DELICTIVA O DE OTRO TIPO, QUE SURJA DE O EN CONEXIÓN
+CON EL SOFTWARE O EL USO U OTROS TRATOS EN EL SOFTWARE.
+
+------------------------------------------------------------------
+5. ACEPTACIÓN
+------------------------------------------------------------------
+El uso, la copia, la modificación o la distribución del Software
+implica la aceptación de esta licencia. Si no estás de acuerdo con
+sus términos, no uses el Software.
