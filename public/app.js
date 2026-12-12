@@ -719,7 +719,7 @@ function show(view) {
   for (const v of ['loginView', 'projectsView', 'reportView']) $('#' + v).hidden = v !== view;
   $('#logoutBtn').hidden = view === 'loginView';
   $('#serverLabel').textContent = sonarUrl() || '';
-  if (view === 'loginView') $('#urlInput').value = sonarUrl() || '';
+  if (view === 'loginView') $('#urlInput').value = state.url || '';
   window.scrollTo(0, 0);
 }
 

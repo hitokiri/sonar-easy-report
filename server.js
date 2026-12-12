@@ -4,10 +4,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-loadEnv(path.join(__dirname, '.env'));
+for (const f of [path.join(__dirname, '.env'), path.join(process.cwd(), '.env'), path.join(path.dirname(process.execPath), '.env')]) {
+  if (fs.existsSync(f)) { loadEnv(f); break; }
+}
 
 const PORT = Number(process.env.PORT) || 4000;
-const SONAR_URL = normalizeBaseUrl(process.env.SONAR_URL || 'https://sonarqube.cikume.net');
+const SONAR_URL = normalizeBaseUrl(process.env.SONAR_URL || '');
 const ENV_TOKEN = process.env.SONAR_TOKEN || '';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -112,5 +114,16 @@ http
     serveStatic(res, url);
   })
   .listen(PORT, '127.0.0.1', () => {
-    console.log(`Sonar Report disponible en http://localhost:${PORT}  (SonarQube: ${SONAR_URL})`);
+    const url = `http://localhost:${PORT}`;
+    console.log(`Sonar Report disponible en ${url}` + (SONAR_URL ? `  (SonarQube: ${SONAR_URL})` : ''));
+    if (typeof process.pkg !== 'undefined') openBrowser(url);
   });
+
+// Al ejecutar el binario empaquetado (exe / dmg / AppImage), abrir el navegador.
+function openBrowser(url) {
+  const { execFile } = require('child_process');
+  const [cmd, args] = process.platform === 'win32'
+    ? ['cmd', ['/c', 'start', '', url]]
+    : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  execFile(cmd, args, () => {});
+}

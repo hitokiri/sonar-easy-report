@@ -6,6 +6,11 @@
   "author": "Edgar Martinez <emartinez@cikume.com>",
   "license": "SEE LICENSE IN LICENSE",
   "main": "server.js",
+  "bin": "server.js",
+  "pkg": {
+    "assets": ["public/**/*"],
+    "outputPath": "dist"
+  },
   "scripts": {
     "start": "node server.js"
   },

@@ -1,0 +1,113 @@
+name: Build binaries
+
+on:
+  push:
+    tags: ['v*', '*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: node26-win-x64
+            dist: dist/sonar-report-win-x64.exe
+          - os: macos-latest
+            target: node26-macos-arm64
+            dist: dist/Sonar-Report-macos-arm64.dmg
+          - os: ubuntu-latest
+            target: node26-linux-x64
+            dist: dist/Sonar-Report-x86_64.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install pkg
+        run: npm install -g @yao-pkg/pkg
+
+      - name: Build binary with pkg
+        run: pkg . --targets ${{ matrix.target }} --output dist/sonar-report
+
+      - name: Package Windows exe
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: Move-Item dist/sonar-report.exe dist/sonar-report-win-x64.exe
+
+      - name: Package macOS dmg
+        if: matrix.os == 'macos-latest'
+        run: |
+          APP="dist/Sonar Report.app"
+          mkdir -p "$APP/Contents/MacOS"
+          cp dist/sonar-report "$APP/Contents/MacOS/sonar-report"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Sonar Report</string>
+            <key>CFBundleDisplayName</key><string>Sonar Report</string>
+            <key>CFBundleExecutable</key><string>sonar-report</string>
+            <key>CFBundleIdentifier</key><string>com.github.hitokiri.sonar-report</string>
+            <key>CFBundleVersion</key><string>1.0.0</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          mkdir -p dmgroot
+          cp -R "$APP" dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "Sonar Report" -srcfolder dmgroot -ov -format UDZO dist/Sonar-Report-macos-arm64.dmg
+
+      - name: Package AppImage
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp dist/sonar-report AppDir/usr/bin/sonar-report
+          cp assets/icon.png AppDir/sonar-report.png
+          cat > AppDir/sonar-report.desktop <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Sonar Report
+          Comment=Local visual reports for SonarQube projects
+          Exec=sonar-report
+          Icon=sonar-report
+          Categories=Development;
+          DESKTOP
+          printf '#!/bin/sh\nexec "$APPDIR/usr/bin/sonar-report" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+          wget -q -O appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --appimage-extract-and-run AppDir Sonar-Report-x86_64.AppImage
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-report-${{ matrix.os }}
+          path: ${{ matrix.dist }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Create release with binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "Sonar Report ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            dist/*/*.exe dist/*/*.dmg dist/*/*.AppImage
