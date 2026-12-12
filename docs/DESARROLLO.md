@@ -1,6 +1,6 @@
 # Bitácora de desarrollo — Sonar Report
 
-Registro de las etapas del proyecto, decisiones y cómo está construido.
+Registro de las etapas del proyecto, decisiones y cómo está construido. Contacto: [lastvnm@gmail.com](mailto:lastvnm@gmail.com).
 
 ## Arquitectura
 

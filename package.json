@@ -3,7 +3,7 @@
   "version": "0.3.1",
   "description": "Reporte visual local de proyectos SonarQube con exportación a PDF",
   "private": true,
-  "author": "Edgar Martinez <emartinez@cikume.com>",
+  "author": "Edgar Martinez <lastvnm@gmail.com>",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "tauri": "tauri",

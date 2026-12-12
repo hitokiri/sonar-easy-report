@@ -114,3 +114,7 @@ Further development details (architecture, SonarQube endpoints used, data notes,
 ## License
 
 Free for open / non-commercial use with attribution; commercial or proprietary use requires prior written permission. See [LICENSE.en](./LICENSE.en) (English) or [LICENSE](./LICENSE) (Spanish).
+
+## Contact
+
+Permission requests and questions: [lastvnm@gmail.com](mailto:lastvnm@gmail.com)

@@ -114,3 +114,7 @@ Más detalles de desarrollo (arquitectura, endpoints de SonarQube usados, notas 
 ## Licencia
 
 Uso libre para fines abiertos / no comerciales con atribución; el uso comercial o privativo requiere permiso previo por escrito. Ver [LICENSE](./LICENSE) (español) o [LICENSE.en](./LICENSE.en) (inglés).
+
+## Contacto
+
+Solicitudes de permiso y consultas: [lastvnm@gmail.com](mailto:lastvnm@gmail.com)
