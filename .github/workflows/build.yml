@@ -100,15 +100,25 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          merge-multiple: true
 
-      - name: Create release with binaries
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --title "Sonar Report ${GITHUB_REF_NAME}" \
-            --generate-notes \
-            dist/*/*.exe dist/*/*.dmg dist/*/*.AppImage
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          name: Sonar Report ${{ github.ref_name }}
+          body: |
+            ## ¿Qué descargo?
+
+            | Archivo | Para quién |
+            |---|---|
+            | **sonar-report-win-x64.exe** | Windows (x64): ejecútalo directamente, no requiere instalación. SmartScreen puede avisar: *Más información* → *Ejecutar de todas formas*. |
+            | **Sonar-Report-macos-arm64.dmg** | macOS con Apple Silicon (M1–M4). No está firmado por Apple: clic derecho → *Abrir*, o *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*. |
+            | **Sonar-Report-x86_64.AppImage** | Cualquier Linux (x86_64) → `chmod +x *.AppImage && ./Sonar-Report-x86_64.AppImage` |
+
+            El binario arranca un servidor local (puerto 4000) y abre el reporte en el navegador.
+            Al abrirlo, indica la URL de tu SonarQube y tu token.
